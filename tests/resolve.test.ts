@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { guides } from "../lib/guides.ts";
+import { resolveQuery, editDistance, AMBIGUOUS } from "../lib/catalog.ts";
+import { portalFor, portals } from "../lib/portals.ts";
+import { normalizeTarget, findNuances, proseSentence } from "../lib/research.ts";
+import { logos, logoFor } from "../lib/logos.ts";
+
+const slugOf = (r: ReturnType<typeof resolveQuery<(typeof guides)[number]>>) =>
+  r.kind === "guide" ? r.guide.slug : r.kind === "none" ? "none" : `${r.kind}:${r.options.map((g) => g.slug).join(",")}`;
+
+test("ambiguous names ask which app instead of guessing", () => {
+  assert.equal(slugOf(resolveQuery(guides, "Meta")), "choose:facebook,whatsapp");
+  assert.equal(slugOf(resolveQuery(guides, "amazon")), "choose:amazon-seller,aws");
+  for (const options of Object.values(AMBIGUOUS)) for (const s of options) assert.ok(guides.some((g) => g.slug === s), s);
+});
+
+test("typos suggest the guide; exact names and Teams open it", () => {
+  assert.equal(slugOf(resolveQuery(guides, "slak")), "typo:slack");
+  assert.equal(slugOf(resolveQuery(guides, "hubspt")), "typo:hubspot");
+  assert.equal(slugOf(resolveQuery(guides, "Microsoft Teams")), "microsoft");
+  assert.equal(slugOf(resolveQuery(guides, "Slack")), "slack");
+  assert.equal(slugOf(resolveQuery(guides, "calendly")), "none");
+  assert.equal(editDistance("slak", "slack"), 1);
+  assert.equal(editDistance("teh", "the"), 1, "transposition counts once");
+});
+
+test("well-known apps outside the library start at their official docs, not a .com guess", () => {
+  assert.equal(portalFor("Spotify")?.name, "Spotify");
+  const t = normalizeTarget("spotify");
+  assert.equal(t.guessedFromName, false);
+  assert.equal(t.url.hostname, "developer.spotify.com");
+  for (const p of Object.values(portals)) assert.match(p.docs, /^https:\/\//);
+  assert.equal(resolveQuery(guides, "spotify").kind, "typo", "spotify looks like shopify, which is why portals are checked first");
+});
+
+test("junk sentences never become quotes", () => {
+  const tpl = "Each app goes through review. Your app review takes ${days} days to complete.";
+  assert.equal(proseSentence(tpl, tpl.indexOf("review takes")), null, "unfilled template");
+  const curly = "Every app is checked by us. App approval takes {{n}} business days for most apps.";
+  assert.equal(proseSentence(curly, curly.indexOf("approval")), null);
+  const fees = findNuances([{ url: "https://x.io/fees", title: "Fees", text: "The scope of fees and taxes depends on your country and the event you sell tickets for." }]);
+  assert.equal(fees.some((n) => n.topic === "Scopes"), false, "‘scope of fees’ is not an OAuth scope");
+});
+
+test("all 100 guides have a self-hosted official icon", () => {
+  assert.equal(guides.length, 100);
+  for (const g of guides) {
+    const src = logoFor(g.slug);
+    assert.ok(src, `${g.slug} has no logo`);
+    assert.ok(existsSync(`public${src}`), `${src} missing`);
+  }
+  assert.equal(Object.keys(logos).length, 100);
+});
+
+test("key facts are full sentences from https pages of the provider", async () => {
+  const { keyFacts } = await import("../lib/key-facts.ts");
+  assert.equal(Object.keys(keyFacts).length, 15);
+  for (const [slug, facts] of Object.entries(keyFacts)) {
+    const g = guides.find((x) => x.slug === slug)!;
+    assert.ok(g?.facts?.length, slug);
+    for (const f of facts) {
+      assert.match(f.url, /^https:\/\//);
+      assert.match(f.quote, /[.!?]$/, `${slug}: ${f.quote}`);
+      assert.doesNotMatch(f.quote, /\$\{|\{\{|<\w/);
+    }
+  }
+});
+
+test("abbreviations like e.g. do not cut a quote mid-sentence", () => {
+  const t = "Intro text here. For public clients (e.g. desktop or mobile apps) you can use the authorization code with PKCE. Next.";
+  assert.equal(proseSentence(t, t.indexOf("PKCE")), "For public clients (e.g. desktop or mobile apps) you can use the authorization code with PKCE.");
+});

@@ -3,7 +3,7 @@ import { Check, CircleAlert, ExternalLink, Radar, UserRound, X } from "lucide-re
 import type { Label, Report } from "@/lib/research";
 import { Meter } from "./meter";
 
-const labelText: Record<Label, string> = { tested: "Found on the page", estimate: "Our estimate", unknown: "Not confirmed" };
+const labelText: Record<Label, string> = { found: "Found on the page", estimate: "Our estimate", unknown: "Not confirmed" };
 const shortUrl = (u: string) => { const x = new URL(u); const path = x.pathname.length > 32 ? `${x.pathname.slice(0, 30)}…` : x.pathname; return `${x.hostname.replace(/^www\./, "")}${path === "/" ? "" : path}`; };
 const Tag = ({ label }: { label: Label }) => <span className={`tag ${label}`}>{labelText[label]}</span>;
 

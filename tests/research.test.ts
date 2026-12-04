@@ -32,7 +32,7 @@ test("deterministic report works without AI and reports a stated wait with its q
   assert.equal(r.name, "Acme");
   assert.equal(r.difficulty.value, "Hard");
   assert.equal(r.difficulty.label, "estimate");
-  assert.equal(r.wait.label, "tested");
+  assert.equal(r.wait.label, "found");
   assert.match(r.wait.quote!, /5-7 business days/);
   assert.equal(r.aiChecked, false);
   assert.ok(r.sources.every((s) => new URL(s.url).hostname.endsWith("acme.com")), "only first-party sources");
@@ -94,7 +94,9 @@ test("live example chips use explicit canonical sites, never a guessed .com", ()
 
 test("findStatedWait needs both a review topic and a duration in one sentence", () => {
   assert.equal(findStatedWait([page("Setup takes 3 days of coding. Reviews are manual.")]), null);
-  assert.match(findStatedWait([page("We review every submission. Approval usually takes 2 weeks.")])!.quote, /2 weeks/);
+  assert.match(findStatedWait([page("We review every app submission. App approval usually takes 2 weeks.")])!.quote, /2 weeks/);
+  // Stripe Capital: a review-and-duration sentence that is not about apps must not become an approval wait.
+  assert.equal(findStatedWait([page("Once approved, funds are deposited within 2 business days after we review your loan offer.")]), null);
 });
 
 test("trace records what the agent looked for and where it found it", async () => {

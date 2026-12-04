@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, LoaderCircle, Radar, Search } from "lucide-react";
 import { matchGuide, shortEffort, suggestFrom, type GuideCard } from "@/lib/catalog";
 import { Meter } from "./meter";
+import { AppIcon } from "@/components/app-icon";
 
 type Props = {
   cards: readonly GuideCard[];
@@ -87,7 +88,7 @@ export function SearchBox({ cards, value, onChange, onSubmit, running, placehold
         {matches.map((g, i) => (
           <li key={g.slug} id={optionId(i)} role="option" aria-selected={active === i} className={active === i ? "active" : ""}
             onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => choose(i)}>
-            <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+            <AppIcon slug={g.slug} initials={g.initials} accent={g.accent} size="small" />
             <span className="s-text"><b>{g.name}</b><small>{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
             <Meter value={g.difficulty} />
             <BookOpen className="s-kind" aria-hidden="true" />

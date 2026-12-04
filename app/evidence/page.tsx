@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { LegalPage } from "@/components/legal-page";
+import { guides } from "@/lib/guides";
+import { sourceChecks } from "@/lib/source-checks";
+import { COMPOSIO_CHECKED } from "@/lib/composio-catalog";
+import { portals } from "@/lib/portals";
+import { keyFacts } from "@/lib/key-facts";
+
+export const metadata: Metadata = {
+  title: "Evidence and known misses — AuthPilot",
+  description: "What AuthPilot tested first-hand, where every claim comes from, and what it still gets wrong.",
+  alternates: { canonical: "/evidence" },
+};
+
+const REPO = "https://github.com/heykav/authpilot";
+
+export default function Evidence() {
+  const concise = guides.filter((g) => g.tier === "concise");
+  const blockers = concise.flatMap((g) => g.blockers);
+  const quoted = blockers.filter((b) => b.source).length;
+  const sources = concise.flatMap((g) => g.evidence.filter((e) => e.url && !/^Quoted for a blocker/.test(e.claim)));
+  const fetched = sources.filter((e) => sourceChecks[e.url!] === "verified").length;
+  const kinds = guides.reduce<Record<string, number>>((a, g) => ({ ...a, [g.composio.kind]: (a[g.composio.kind] ?? 0) + 1 }), {});
+  const tested = guides.filter((g) => g.fieldTest);
+
+  return (
+    <LegalPage title="Evidence and known misses" updated="5 December 2026">
+      <p>How sure AuthPilot is about each kind of claim, what was tested first-hand, and what it still gets wrong. Code, tests and the full method are in the <a href={REPO}>repository</a> and its <a href={`${REPO}#readme`}>README</a>.</p>
+
+      <h2>Tested first-hand</h2>
+      <ul>
+        {tested.map((g) => <li key={g.slug}><Link href={`/guides/${g.slug}#tried`}>{g.name}</Link> ({g.fieldTest!.date}): {g.fieldTest!.outcome}</li>)}
+      </ul>
+      <p>Every other guide is documentation-based. Slack was not field-tested because no Slack workspace was available.</p>
+
+      <h2>Where the library’s claims come from</h2>
+      <ul>
+        <li><b>{guides.length - concise.length} deep guides</b> cite an official page (or our own test) for each claim.</li>
+        <li><b>{concise.length} concise guides:</b> {fetched} of {sources.length} linked source pages were fetched live and discuss authorization; the rest are labelled “not checked”.</li>
+        <li><b>Blockers:</b> {quoted} of {blockers.length} concise-guide blockers quote a sentence from an official page. The other {blockers.length - quoted} are labelled “Our note · not confirmed in the docs”.</li>
+        <li><b>Composio catalog</b> (read {COMPOSIO_CHECKED}): {kinds.managed ?? 0} apps have Composio-managed OAuth, {kinds["own-app"] ?? 0} are listed but need your own OAuth app, {kinds.keys ?? 0} connect with keys or client credentials, {kinds.related ?? 0} has only a related toolkit and {kinds.absent ?? 0} are not listed.</li>
+        <li><b>Key facts:</b> {Object.keys(keyFacts).length} widely used apps carry {Object.values(keyFacts).flat().length} sentences quoted word for word from their official OAuth docs. A script proposed them and a person kept only the ones that say something useful.</li>
+        <li><b>Icons</b> are each provider’s own app icon or favicon, taken from its website and stored on this site. Freshdesk shows the Freshworks icon, which is what Freshdesk’s site serves.</li>
+        <li><b>Difficulty and effort</b> are AuthPilot estimates everywhere except Google basic sign-in, which we timed. No approval duration is ever stated unless a provider page states it, and then it is quoted.</li>
+      </ul>
+
+      <h2>How live checks decide</h2>
+      <ul>
+        <li>Library apps return their guide; names like “Meta” ask which app you mean; likely typos (“Slak”) suggest the guide first.</li>
+        <li>{Object.keys(portals).length} well-known apps outside the library start at their official developer docs, each confirmed to load. Other names are a <code>.com</code> guess, and the result says so.</li>
+        <li>A review requirement, approval time or partner program counts only when one prose sentence about apps states it. Menus, marketing lines, code and template strings are rejected.</li>
+        <li>An AI cross-check is kept only if every claim it makes is a word-for-word quote from a fetched page.</li>
+      </ul>
+
+      <h2>Mistakes found in review, and what changed</h2>
+      <ul>
+        <li>A “Partner Program” affiliate link made Kajabi look like it needed app review. Review now needs a real sentence about apps.</li>
+        <li>Stripe’s “approval wait” was a sentence about Capital loan payouts, labelled “tested”. Waits now need a sentence about reviewing an app, and live facts are labelled “Found on the page”, never “tested”.</li>
+        <li>TikTok’s wait quote was an unfilled code template, and an Eventbrite “scope” quote was about fees. Code-like text is now rejected and scope quotes need an OAuth context.</li>
+        <li>Spotify came back “Unknown” and “Microsoft Teams” errored: known apps now start at their docs, and Teams opens the Microsoft guide.</li>
+        <li>Facebook’s guide claimed App Review needs a screencast; its source didn’t say so, so the claim was removed. PagerDuty’s and Personio’s blockers contradicted their own docs and were corrected.</li>
+        <li>The Slack guide cited a 2021 changelog and missed Slack’s May 2025 change: commercial apps outside the Marketplace are limited to 1 request a minute when reading message history. It now quotes that change and the Marketplace’s 10-install entry bar.</li>
+        <li>Under a burst of a few hundred requests the site returned 500/503 (“Worker exceeded resource limits”). Pages are now served as prebuilt static files.</li>
+        <li>A browser-only “sign in after one check” wall protected nothing. It was replaced by a server-enforced daily limit.</li>
+      </ul>
+
+      <h2>Still uncertain</h2>
+      <ul>
+        <li>Live checks read public HTML. Docs that need JavaScript, a login, or block bots give thin answers, and a missing finding is not proof of absence.</li>
+        <li>The unconfirmed blocker notes include important ones (X’s paid tiers, TikTok’s app review).</li>
+        <li>The Composio catalog changes; the status shown is as of {COMPOSIO_CHECKED}.</li>
+      </ul>
+    </LegalPage>
+  );
+}

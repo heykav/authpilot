@@ -35,5 +35,7 @@ export type Guide = {
   managed: boolean; decision: string; summary: string; scopeNote: string;
   paths: { label: string; when: string; steps: Step[] }[];
   blockers: Blocker[];
+  /** Verbatim sentences from the provider's OAuth docs, hand-checked (lib/key-facts.ts). */
+  facts?: { topic: string; quote: string; url: string }[];
   evidence: Evidence[];
 };

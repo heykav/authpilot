@@ -2,6 +2,7 @@ import type { Category, Guide, Step } from "./guide-types.ts";
 import { conciseGuides } from "./providers.ts";
 import { matchGuide } from "./catalog.ts";
 import { composioFor } from "./composio-catalog.ts";
+import { keyFacts } from "./key-facts.ts";
 export type { Category, Evidence, EvidenceStatus, Guide, Step } from "./guide-types.ts";
 export { categories } from "./guide-types.ts";
 
@@ -52,18 +53,19 @@ const anchorGuides: Omit<Guide, "composio">[] = [
     ]
   },
   {
-    slug:"slack", tier:"anchor", category:"Communication", authType:"OAuth 2.0", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Moderate", effort:"1–2 hours", wait:"Scope and distribution dependent", managed:true,
-    decision:"Use managed auth for a prototype. Choose custom auth when you need your own Slack app identity, scopes, or commercial distribution.",
-    summary:"Creating an internal Slack app is fast; cross-workspace distribution introduces workspace-admin approval and Marketplace policy branches.",
+    slug:"slack", tier:"anchor", category:"Communication", authType:"OAuth 2.0", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Moderate", effort:"1–2 hours", wait:"Workspace admin approval may apply; Marketplace review for commercial distribution (no timeline published)", managed:true,
+    decision:"Use managed auth for a prototype. Choose your own Slack app when you need your own identity or scopes — and plan for the Slack Marketplace if you will distribute it commercially, because unlisted apps get a 1-request-per-minute limit on reading message history.",
+    summary:"An internal Slack app is quick. Distributing to other companies’ workspaces means workspace-admin approval and, since 2025, the Slack Marketplace: unlisted commercial apps are throttled on conversations.history and conversations.replies.",
     scopeNote:"Bot and user token scopes are separate. Ask only for the methods and events your shipped features require.",
     paths:[
       {label:"Single workspace",when:"Internal app or controlled pilot",steps:[h("Create an app from scratch"),a("Add redirect URLs"),a("Choose bot and user scopes"),h("Install to a development workspace"),h("Copy credentials into a custom Composio auth config")]},
-      {label:"Distributed",when:"Customers install across workspaces",steps:[h("Enable OAuth distribution"),a("Write the privacy and support information"),a("Test admin-restricted workspace behavior"),a("Check Slack’s current commercial distribution terms"),h("Submit to the Marketplace if required")]}
+      {label:"Distributed",when:"Customers install across workspaces",steps:[h("Enable OAuth distribution"),a("Write the privacy and support information"),a("Test admin-restricted workspace behavior"),a("Check whether your features read message history (conversations.history / replies) — unlisted apps are limited to 1 request per minute"),h("Reach 10 active workspace installs, then submit to the Slack Marketplace")]}
     ],
-    blockers:[{title:"Workspace admin approval",detail:"A workspace can restrict which apps members may install.",action:"Test the request-and-approval path, not only an owner install."},{title:"Distribution policy",detail:"Commercial cross-workspace distribution may require Slack Marketplace compliance.",action:"Confirm the current terms before launch."}],
+    blockers:[{title:"Workspace admin approval",detail:"A workspace can restrict which apps members may install.",action:"Test the request-and-approval path, not only an owner install."},{title:"Rate limits for unlisted commercial apps",detail:"Since 29 May 2025, commercially distributed apps outside the Slack Marketplace get 1 request per minute (15 objects per request) on conversations.history and conversations.replies. Internal customer-built apps are not affected.",action:"If your agent reads channel history, plan for Marketplace approval before you distribute.",source:{url:"https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/",quote:"The new rate limits will be updated to allow 1 request per minute and will return a maximum of 15 objects per request."}},{title:"Marketplace entry bar",detail:"The Slack Marketplace only reviews apps with at least 10 active workspace installations.",action:"Get 10 real installs (e.g. design partners) before you submit.",source:{url:"https://api.slack.com/changelog/2021-02-24-how-we-broke-your-slack-app",quote:"New submissions to the Slack Marketplace are now required to have a minimum of 10 active workspace installations in order to be reviewed."}}],
     evidence:[
       {claim:"Slack workspace owners can require app approval and control who manages approved apps.",source:"Slack security recommendations",url:"https://api.slack.com/help/articles/360001670528-Security-recommendations-for-approving-apps",status:"verified"},
-      {claim:"Slack announced that commercially distributed apps must use the Slack Marketplace under its updated terms.",source:"Slack platform changelog",url:"https://api.slack.com/changelog/2021-02-24-how-we-broke-your-slack-app",status:"verified"},
+      {claim:"Slack’s 2025 terms make the Marketplace the only channel for commercial distribution, and unlisted commercial apps are limited to 1 request per minute on conversations.history and conversations.replies; internal apps are not affected.",source:"Slack changelog, 29 May 2025 (checked 5 Dec 2026)",url:"https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/",status:"verified"},
+      {claim:"Slack’s changelog says the limit reaches existing installs of unlisted apps on 3 March 2026, and that Marketplace submissions need 10 active workspace installs.",source:"Slack platform changelog feed (checked 5 Dec 2026)",url:"https://api.slack.com/changelog/2021-02-24-how-we-broke-your-slack-app",status:"verified"},
       {claim:"Hands-on setup effort is an AuthPilot estimate, not a Slack review SLA.",source:"AuthPilot estimate",status:"estimated"}
     ]
   },
@@ -160,7 +162,7 @@ const anchorGuides: Omit<Guide, "composio">[] = [
 
 // Composio status for anchors comes from the same catalog check as the concise guides, never from hand-set flags.
 const anchors: Guide[] = anchorGuides.map((g) => { const composio = composioFor(g.slug); return { ...g, composio, managed: composio.kind === "managed" }; });
-export const guides: Guide[] = [...anchors, ...conciseGuides];
+export const guides: Guide[] = [...anchors, ...conciseGuides].map((g) => (keyFacts[g.slug] ? { ...g, facts: keyFacts[g.slug] } : g));
 export const anchorCount = anchorGuides.length;
 
 export const guideBySlug = (slug: string) => guides.find((guide) => guide.slug === slug);

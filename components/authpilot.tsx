@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, CircleAlert, FileText, Link2, LoaderCircle } from "lucide-react";
-import { liveExamples, matchGuide, type GuideCard } from "@/lib/catalog";
-import { shouldGate } from "@/lib/gate";
-import { FREE_RUN_KEY, store } from "@/lib/browser-store";
+import { liveExamples, resolveQuery, type GuideCard } from "@/lib/catalog";
+import { portalFor } from "@/lib/portals";
 import type { Report } from "@/lib/research";
 import { reportToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
@@ -13,6 +12,8 @@ import { CountUp, useTypewriter } from "./motion";
 import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
 import { SearchBox } from "./search-box";
+import { AppIcon } from "@/components/app-icon";
+import { SiteFooter } from "./site-footer";
 import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
 type Session = { authenticated: boolean; email?: string | null; google: GoogleStatus };
@@ -25,7 +26,7 @@ const delay = (n: number) => ({ "--d": n }) as CSSProperties;
 export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard[]; quoted: { sourced: number; total: number } }) {
   const managed = cards.filter((g) => g.managed).length;
   const deep = cards.filter((g) => g.tier === "anchor").length;
-  const knownGuidePath = useCallback((v: string | null | undefined) => { const g = matchGuide(cards, v); return g ? `/guides/${g.slug}` : undefined; }, [cards]);
+  const knownGuidePath = useCallback((v: string | null | undefined) => { const r = resolveQuery(cards, v); return r.kind === "guide" ? `/guides/${r.guide.slug}` : undefined; }, [cards]);
   const router = useRouter();
   const [target, setTarget] = useState("");
   const [running, setRunning] = useState<string | null>(null);
@@ -34,6 +35,8 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"done" | "md" | "failed" | null>(null);
   const [showSignIn, setShowSignIn] = useState(false);
+  // "Meta" means several apps; "Slak" is probably Slack. Ask before running a live check on the literal text.
+  const [choice, setChoice] = useState<{ query: string; kind: "choose" | "typo"; options: GuideCard[] } | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const latest = useRef(0);
@@ -53,34 +56,29 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
   // Authentication only ever comes from the server session. Nothing in the browser can mark a visitor as signed in.
   const authenticated = session?.authenticated === true;
 
-  const check = useCallback(async (value: string, shared: boolean) => {
-    const known = knownGuidePath(value);
-    if (known) { router.push(known); return; }
-    const used = store.get(FREE_RUN_KEY);
-    if (shouldGate({ shared, authenticated, googleAvailable: session?.google.available === true, used, value })) {
-      setShowSignIn(true);
-      return;
-    }
+  const check = useCallback(async (value: string, shared: boolean, literal = false) => {
+    setChoice(null);
+    const r = portalFor(value) ? ({ kind: "none" } as const) : resolveQuery(cards, value);
+    if (r.kind === "guide") { router.push(`/guides/${r.guide.slug}`); return; }
+    if (r.kind === "choose" || (r.kind === "typo" && !literal && !shared)) { setChoice({ query: value, kind: r.kind, options: r.options }); return; }
     const id = ++latest.current;
     setRunning(value); setStepIndex(0); setReport(null); setError(null); setCopied(null);
     try {
-      const res = await fetch("/api/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: value }) });
+      const res = await fetch("/api/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: value, live: true }) });
       const data = await res.json().catch(() => ({}));
       if (id !== latest.current) return;
-      // The server's daily cap: offer sign-in when it is possible, otherwise show the message.
-      if (res.status === 401 && data.signIn && session?.google.available) { setShowSignIn(true); return; }
+      // The server's daily cap is the only limit. Offer sign-in when it is reached and Google sign-in works.
+      if (res.status === 401 && data.signIn && session?.google.available) { setShowSignIn(true); throw new Error(data.error); }
       if (data.kind === "guide" && typeof data.slug === "string") { router.push(`/guides/${data.slug}`); return; }
       if (!res.ok) throw new Error(data.error || (res.status === 429 ? "Too many checks in a minute. Please wait a moment and try again." : "Something went wrong. Please try again."));
       setReport(data as Report);
       history.replaceState(null, "", `/?investigate=${encodeURIComponent((data as Report).target)}`);
-      // Only a successful, non-shared check uses the free run; the first one is remembered together with its resolved address.
-      if (!shared && !authenticated && !used) store.set(FREE_RUN_KEY, [value.toLowerCase(), (data as Report).target.toLowerCase()].join("\n"));
     } catch (e) {
       if (id === latest.current) setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
       if (id === latest.current) setRunning(null);
     }
-  }, [authenticated, session, router, knownGuidePath]);
+  }, [cards, session, router]);
 
   // A shared link reruns that target's public-page check once. It never counts as the visitor's free check.
   useEffect(() => {
@@ -150,6 +148,14 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
 
             <SearchBox cards={cards} value={target} onChange={setTarget} onSubmit={(v) => submit(v)} running={Boolean(running)} placeholder={placeholder} style={delay(3)} />
 
+            {choice && (
+              <div className="choice pop" role="group" aria-label={choice.kind === "choose" ? `“${choice.query}” could mean several apps` : "Did you mean"}>
+                <span>{choice.kind === "choose" ? <>“{choice.query}” could mean:</> : "Did you mean"}</span>
+                {choice.options.map((g) => <Link key={g.slug} className="chip pick" href={`/guides/${g.slug}`}><AppIcon slug={g.slug} initials={g.initials} accent={g.accent} />{g.name}</Link>)}
+                {choice.kind === "typo" && <button className="ghost" onClick={() => void check(choice.query, false, true)}>No — check “{choice.query}” live</button>}
+              </div>
+            )}
+
             <div className="try rise" style={delay(4)} aria-labelledby="live-title">
               <span id="live-title">Try a live check:</span>
               {liveExamples.map((ex) => <button key={ex.label} className="chip" disabled={Boolean(running)} onClick={() => { setTarget(ex.label); submit(ex.target); }}>{ex.label}</button>)}
@@ -216,13 +222,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
         </div>
       </main>
 
-      <footer className="site-foot">
-        <div className="container foot-inner">
-          <span>Built for Composio · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain links to text/API routes, not pages */}
-          <span>For agents: <a href="/llms.txt">llms.txt</a> · <a href="/api/guides">JSON API</a></span>
-        </div>
-      </footer>
+      <SiteFooter />
       {showSignIn && <SignInDialog google={session?.google ?? null} onClose={closeSignIn} />}
     </div>
   );

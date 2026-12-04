@@ -3,12 +3,14 @@ import { z } from "zod";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getSession } from "@/lib/auth";
 import { investigate, ResearchError, type AiRunner } from "@/lib/research";
-import { findGuide } from "@/lib/guides";
+import { guides } from "@/lib/guides";
+import { resolveQuery } from "@/lib/catalog";
+import { portalFor } from "@/lib/portals";
 import { SITE } from "@/lib/markdown";
 import { composioShort } from "@/lib/composio-catalog";
 import { takeCheck, type QuotaDb } from "@/lib/quota";
 
-const Input = z.object({ target: z.string().trim().min(2).max(300) });
+const Input = z.object({ target: z.string().trim().min(2).max(300), live: z.boolean().optional() });
 type AiBinding = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
 type RateLimiter = { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
 const MAX_BODY = 2048;
@@ -59,8 +61,13 @@ export async function POST(request: NextRequest) {
     const parsed = Input.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Enter an app name or a website address." }, { status: 400, headers });
 
-    // The library comes first: a known app returns its reviewed guide, and costs no live check.
-    const guide = findGuide(parsed.data.target);
+    // The library comes first: a known app returns its reviewed guide, and costs no live check. A name that means
+    // several apps ("Meta") or looks like a typo ("Slak") is answered with choices instead of a literal guess.
+    const resolved = portalFor(parsed.data.target) ? ({ kind: "none" } as const) : resolveQuery(guides, parsed.data.target);
+    const option = (g: (typeof guides)[number]) => ({ slug: g.slug, name: g.name, url: `${SITE}/guides/${g.slug}` });
+    if (resolved.kind === "choose") return NextResponse.json({ kind: "choose", query: parsed.data.target, options: resolved.options.map(option) }, { headers });
+    if (resolved.kind === "typo" && !parsed.data.live) return NextResponse.json({ kind: "suggest", query: parsed.data.target, options: resolved.options.map(option), hint: "Send {\"live\": true} to check the name exactly as typed." }, { headers });
+    const guide = resolved.kind === "guide" ? resolved.guide : undefined;
     if (guide) {
       return NextResponse.json({
         kind: "guide", slug: guide.slug, name: guide.name, url: `${SITE}/guides/${guide.slug}`, markdown: `${SITE}/api/guides/${guide.slug}/markdown`,
@@ -68,7 +75,8 @@ export async function POST(request: NextRequest) {
       }, { headers });
     }
 
-    // Daily cap, enforced here (the browser prompt is only a nudge): 3 a day per network anonymously, 50 when signed in.
+    // Daily cap, the only limit besides the burst limiter: 10 a day per network anonymously, 50 when signed in.
+    // The counter is an atomic upsert, so parallel requests cannot overshoot it.
     const db = cfEnv().QUOTA_DB;
     if (db) {
       let quota: Awaited<ReturnType<typeof takeCheck>>;

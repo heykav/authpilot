@@ -6,7 +6,7 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 
 ## How it works
 
-1. **Known apps open a guide.** There are 100 guides at `/guides/<slug>`. Names, aliases and the app’s own domains all resolve to the right guide.
+1. **Known apps open a guide.** There are 100 guides at `/guides/<slug>`, each with the provider’s official icon. Names, aliases and the app’s own domains all resolve to the right guide. Ambiguous names (“Meta”, “Amazon”) ask which app you mean; likely typos (“Slak”) suggest the guide first, with an option to check the name live anyway.
 2. **Anything else runs a live check** (`POST /api/research`), and the answer appears in the same window. A result link (`/?investigate=<site>`) reruns the check; it is not a snapshot.
 
 **Guides** show:
@@ -15,6 +15,8 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 - setup steps with a saved checklist, each step marked as agent-preparable or a person’s job;
 - blockers and labelled sources.
 
+15 widely used apps (HubSpot, Zoom, Dropbox, Stripe, Square, …) also show **Key facts from the docs**: sentences quoted word for word from their official OAuth docs and read by a person (`lib/key-facts.ts`).
+
 Concise-guide blockers either quote an official page (“From the docs”) or say “Our note · not confirmed in the docs”. Google and GitHub also have a **“We tried it”** field-test record.
 
 **Live checks** read the site and its first-party docs. They follow the most auth-specific links, and if nothing turns up they try the usual `developer.` / `docs.` locations. A live result shows:
@@ -22,7 +24,7 @@ Concise-guide blockers either quote an official page (“From the docs”) or sa
 - one verbatim sentence per requirement topic (review, admin approval, scopes, PKCE, tokens, rate limits, sandbox and more);
 - estimate-labelled difficulty and effort, plus the next steps and what you need to do. These steps follow from what the pages said, not from a template.
 
-Review counts only when a prose sentence about apps or integrations states it; a “Partner Program” menu link doesn’t count. A bare name is resolved as a `.com` guess, and the result says so, including that it may be the wrong site.
+Review counts only when a prose sentence about apps or integrations states it; a “Partner Program” menu link doesn’t count. 32 well-known apps outside the library (Spotify, YouTube, Instagram, Twitch, Strava, …) start at their official developer docs (`lib/portals.ts`). Any other bare name is resolved as a `.com` guess, and the result says so, including that it may be the wrong site. Facts a live check finds are labelled “Found on the page”, never “tested”. Wait quotes must be about reviewing an app, and code-like or template text is never quoted.
 
 Every guide and result can be copied as Markdown.
 
@@ -30,17 +32,18 @@ Every guide and result can be copied as Markdown.
 
 - `GET /llms.txt` — the library by category, with Markdown links.
 - `GET /api/guides` — JSON index (difficulty, effort, wait, Composio status, links). `GET /api/guides/<slug>` and `/api/guides/<slug>/markdown` give one guide.
-- `POST /api/research` with `{"target": "<name or website>"}`. A library app returns `{"kind": "guide", …}` with its reviewed guide and uses none of your daily live checks. Anything else returns `{"kind": "live", …}`.
+- `POST /api/research` with `{"target": "<name or website>"}`. A library app returns `{"kind": "guide", …}` with its reviewed guide and uses none of your daily live checks. An ambiguous name returns `{"kind": "choose", "options": […]}` and a likely typo returns `{"kind": "suggest", …}`; add `"live": true` to check the name anyway. Anything else returns `{"kind": "live", …}`.
+- `/evidence` — what was tested first-hand, provenance counts, method and known misses.
 
 ## Limits and sign-in
 
 - **Server-enforced:**
   - about 10 checks a minute per IP (Cloudflare rate limiting, approximate per location);
-  - 3 live checks a day per network without an account, and 50 when signed in with Google (`lib/quota.ts`, D1).
+  - 10 live checks a day per network without an account, and 50 when signed in with Google (`lib/quota.ts`, D1).
 
   Counts are stored under a salted SHA-256 of (IP or email, day), never the raw values, and are deleted after a day. In production a missing or failing binding **blocks** the request instead of allowing it.
-- **In the browser:** after one free live check, the next new check shows the sign-in dialog first. Library guides and shared links never ask for sign-in.
-- **Google sign-in:** state, nonce and PKCE are kept in a signed short-lived cookie. The callback checks state and the ID-token claims (issuer, audience, nonce, expiry, verified email), then sets a signed `httpOnly`, `Secure`, `SameSite=Lax` session cookie (30 days). Only same-site `next` paths are honoured. Code: `lib/auth.ts`, `app/api/auth/*`. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`) are Worker secrets; without them sign-in and the browser prompt are off.
+- **No browser-side wall.** The sign-in dialog appears only when the server says today’s limit is used up. Library guides never count.
+- **Google sign-in:** state, nonce and PKCE are kept in a signed short-lived cookie. The callback checks state and the ID-token claims (issuer, audience, nonce, expiry, verified email), then sets a signed `httpOnly`, `Secure`, `SameSite=Lax` session cookie (30 days). Only same-site `next` paths are honoured. Code: `lib/auth.ts`, `app/api/auth/*`. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`) are Worker secrets; without them sign-in is off.
 
 ## AI use (never trusted blindly)
 
@@ -68,8 +71,10 @@ npm install
 npm run dev      # http://localhost:3000 — no secrets or bindings needed; nothing is rate-limited locally
 npm test         # node:test, no network
 npm run lint
-npm run deploy   # OpenNext build + Cloudflare deploy (needs a logged-in Wrangler)
+npm run deploy   # OpenNext build + static pages + Cloudflare deploy (needs a logged-in Wrangler)
 ```
+
+**Static pages.** The home page, all guides, `/evidence` and the legal pages are prerendered. `scripts/static-pages.mjs` copies that HTML into the asset directory and writes `_headers` with the same security headers, so Cloudflare serves those pages without running the Worker (no CPU limit). The Worker handles only the APIs, sign-in and 404s.
 
 `wrangler.toml` declares:
 - the `authpilot` worker;
@@ -88,13 +93,15 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
   - `lib/guide-types.ts` — the schema.
   - `lib/blocker-sources.ts`, `lib/composio-catalog.ts`, `lib/source-checks.ts` — provenance data.
 - **Client data:** `lib/catalog.ts` holds data-free card, search and related helpers. Client components get slim cards, so full guide data never ships to the browser.
+- **Icons:** `public/logos/` holds each provider’s official icon, taken from its own website (apple-touch-icon, manifest icon or favicon) and checked by eye; `lib/logos.ts` maps them. Trademarks belong to their owners.
 - **UI:** `components/` holds the home page, search combobox, live result, guide view, sign-in dialog and motion. Every animation is decorative and honours `prefers-reduced-motion`.
 - **Previews and 404:** `app/**/opengraph-image.tsx` are prerendered link previews; `app/not-found.tsx` is a 404 page with search.
 - **Tests:** `tests/` cover:
   - library and provenance integrity;
   - matching;
   - the investigator (with injected fetch, including the Partner-Program false positive);
-  - AI validation, Markdown output, the sign-in gate and auth;
+  - AI validation, Markdown output and auth;
+  - name resolution (“Meta”, typos, Teams), the docs map for known apps, junk-quote filters, key facts and icon coverage;
   - the quota;
   - security.
 
@@ -103,5 +110,6 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
 - Difficulty and effort are estimates, except Google basic sign-in, which was tested.
 - 47 concise-guide blockers are unconfirmed notes.
 - Live checks read public HTML only. JavaScript-rendered, login-gated or bot-blocking docs give thin answers, and absence of a finding isn’t proof of absence.
-- Only Google and GitHub are field-tested.
+- Only Google and GitHub are field-tested. Slack was not (no workspace was available).
+- Freshdesk’s icon is the Freshworks mark, because that is what Freshdesk’s own site serves.
 - Provider-console sign-in, accepting terms and review submissions remain human steps.

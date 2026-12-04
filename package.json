@@ -1,1 +1,38 @@
-{"name":"authpilot","version":"0.1.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"eslint .","test":"node --no-warnings --test tests/*.test.ts","preview":"opennextjs-cloudflare build && opennextjs-cloudflare preview","deploy":"opennextjs-cloudflare build && opennextjs-cloudflare deploy"},"dependencies":{"lucide-react":"^0.468.0","next":"^16.5.0","react":"^19.0.0","react-dom":"^19.0.0","zod":"^4.6.7"},"devDependencies":{"@opennextjs/cloudflare":"latest","@types/node":"^22.10.2","@types/react":"^19.0.3","@types/react-dom":"^19.0.2","eslint":"^9.39.5","eslint-config-next":"^16.5.0","typescript":"^5.7.2","wrangler":"latest"},"allowScripts":{"esbuild@0.28.2":true,"workerd@1.20261201.1":true},"overrides":{"terser":"^5.51.3"}}
+{
+  "name": "authpilot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "node --no-warnings --test tests/*.test.ts",
+    "preview": "opennextjs-cloudflare build && node scripts/static-pages.mjs && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && node scripts/static-pages.mjs && opennextjs-cloudflare deploy"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "next": "^16.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "latest",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
+    "typescript": "^5.7.2",
+    "wrangler": "latest"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261201.1": true
+  },
+  "overrides": {
+    "terser": "^5.51.3"
+  }
+}

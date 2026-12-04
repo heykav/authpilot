@@ -10,6 +10,8 @@ import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
 import { Meter } from "./meter";
 import { SectionNav } from "./section-nav";
+import { SiteFooter } from "./site-footer";
+import { AppIcon } from "@/components/app-icon";
 
 const evidenceLabel = { verified: "From official source", unverified: "Official link · not checked", estimated: "Our estimate", tested: "Tested" } as const;
 
@@ -48,7 +50,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
 
       <main className="guide-main">
         <section className="guide-hero">
-          <span className="app-icon large" style={{ background: guide.accent }} aria-hidden="true">{guide.initials}</span>
+          <AppIcon slug={guide.slug} initials={guide.initials} accent={guide.accent} size="large" />
           <div>
             <span className="kicker">{concise ? "Concise guide" : "Deep guide"} · {guide.category}{test && <> · <span className="tested-pill"><FlaskConical aria-hidden="true" /> Field-tested {test.date}</span></>}</span>
             <h1>{guide.name} OAuth</h1>
@@ -65,7 +67,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           <div><dt>In Composio’s catalog</dt><dd>{composioShort[guide.composio.kind]}</dd></div>
         </dl>
 
-        <SectionNav items={[["steps", "Steps"], ...(test ? [["tried", "We tried it"] as [string, string]] : []), ["blockers", "Blockers"], ["own-app", "Own app?"], ["sources", "Sources"]]} />
+        <SectionNav items={[["steps", "Steps"], ...(test ? [["tried", "We tried it"] as [string, string]] : []), ...(guide.facts ? [["facts", "Key facts"] as [string, string]] : []), ["blockers", "Blockers"], ["own-app", "Own app?"], ["sources", "Sources"]]} />
 
         <section className="callout pop"><Sparkles aria-hidden="true" /><div><small>Recommended start</small><b>{guide.decision}</b></div></section>
 
@@ -121,6 +123,18 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           </section>
         )}
 
+        {guide.facts && (
+          <section id="facts" aria-labelledby="g-facts" className="reveal">
+            <h2 id="g-facts">Key facts from the docs</h2>
+            <p className="muted">Word for word from {guide.name}’s official OAuth docs, read by a person on 5 Dec 2026.</p>
+            <ul className="facts">
+              {guide.facts.map((f) => (
+                <li key={f.quote}><span className="tag verified">{f.topic}</span><blockquote>“{f.quote}”</blockquote> <a href={f.url} target="_blank" rel="noopener noreferrer">{new URL(f.url).hostname.replace(/^www\./, "")}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section id="blockers" aria-labelledby="g-block" className="reveal">
           <h2 id="g-block">What usually goes wrong</h2>
           <p className="muted">Sort these out before you promise a launch date.{concise && " Each one is either quoted from an official page or marked as our note to confirm."}</p>
@@ -128,9 +142,9 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
             {guide.blockers.map((b) => (
               <div key={b.title}><CircleAlert aria-hidden="true" /><span>
                 <b>{b.title}</b><p>{b.detail}</p><small>→ {b.action}</small>
-                {concise && (b.source
+                {b.source
                   ? <blockquote className="blocker-src"><span className="tag verified">From the docs</span>“{b.source.quote}” <a href={b.source.url} target="_blank" rel="noopener noreferrer">{new URL(b.source.url).hostname.replace(/^www\./, "")}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a></blockquote>
-                  : <span className="blocker-src note"><span className="tag estimated">Our note · not confirmed in the docs</span></span>)}
+                  : concise && <span className="blocker-src note"><span className="tag estimated">Our note · not confirmed in the docs</span></span>}
               </span></div>
             ))}
           </div>
@@ -184,7 +198,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
             <div className="related">
               {related.map((g) => (
                 <Link key={g.slug} href={`/guides/${g.slug}`} className="card related-card spot">
-                  <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+                  <AppIcon slug={g.slug} initials={g.initials} accent={g.accent} size="small" />
                   <span className="s-text"><b>{g.name}</b><small>{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
                   <Meter value={g.difficulty} bare />
                 </Link>
@@ -193,6 +207,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           </section>
         )}
       </main>
+      <SiteFooter />
     </div>
   );
 }

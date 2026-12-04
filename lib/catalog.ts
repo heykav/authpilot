@@ -31,6 +31,56 @@ export function matchGuide<T extends Matchable>(list: readonly T[], query: strin
   });
 }
 
+/** Names that mean more than one library app. They never auto-open a guide; the user picks. */
+export const AMBIGUOUS: Record<string, readonly string[]> = {
+  meta: ["facebook", "whatsapp"],
+  amazon: ["amazon-seller", "aws"],
+  "microsoft teams": ["microsoft"],
+  teams: ["microsoft", "webex"],
+};
+
+/** Damerau–Levenshtein distance (adjacent swaps count as one edit), capped for speed. */
+export function editDistance(a: string, b: string, cap = 3): number {
+  if (Math.abs(a.length - b.length) > cap) return cap + 1;
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+
+export type Resolution<T> =
+  | { kind: "guide"; guide: T }
+  | { kind: "choose"; options: T[] }   // the name means several apps ("Meta")
+  | { kind: "typo"; options: T[] }     // close to a library app ("Slak")
+  | { kind: "none" };
+
+/** What a query means: one guide, a choice between guides, a likely typo, or nothing in the library. */
+export function resolveQuery<T extends Matchable>(list: readonly T[], query: string | null | undefined): Resolution<T> {
+  const q = query ? clean(query) : "";
+  if (!q) return { kind: "none" };
+  const amb = AMBIGUOUS[q];
+  if (amb) {
+    const options = amb.map((s) => list.find((g) => g.slug === s)).filter((g): g is T => Boolean(g));
+    if (options.length === 1) return { kind: "guide", guide: options[0] };
+    if (options.length > 1) return { kind: "choose", options };
+  }
+  const exact = matchGuide(list, q);
+  if (exact) return { kind: "guide", guide: exact };
+  // Typos only for bare names: "slak" → Slack. A dotted host or a long phrase is taken literally.
+  if (q.length < 4 || q.includes(".") || q.split(" ").length > 3) return { kind: "none" };
+  const max = q.length <= 5 ? 1 : 2;
+  const close = list
+    .map((g) => ({ g, d: Math.min(...[g.name.toLowerCase(), g.slug, ...g.aliases].map((n) => editDistance(q, n, max))) }))
+    .filter((x) => x.d <= max)
+    .sort((a, b) => a.d - b.d || a.g.name.localeCompare(b.g.name))
+    .slice(0, 3)
+    .map((x) => x.g);
+  return close.length ? { kind: "typo", options: close } : { kind: "none" };
+}
+
 /**
  * Library guides that match what someone is typing, best first.
  * Rank: exact name/alias/slug → name starts with → a word or alias starts with → host starts with → contains.

@@ -1,8 +1,10 @@
 // Live investigation core. Pure and dependency-injected so it can be tested without network access.
 // Only `zod` is imported on purpose: this file must stay loadable by `node --test`.
+import { portalFor } from "./portals.ts";
 import { z } from "zod";
 
-export type Label = "tested" | "estimate" | "unknown";
+/** "found" = quoted from a fetched page. Live results never claim "tested": nothing here was exercised by us. */
+export type Label = "found" | "estimate" | "unknown";
 export type Difficulty = "Easy" | "Moderate" | "Hard" | "Unknown";
 export type Source = { label: string; url: string; mentions: string[] };
 export type Report = {
@@ -50,8 +52,10 @@ export function assertPublicHost(url: URL) {
   if (looksPrivate) throw new ResearchError("That doesn’t look like a public website. Try the app’s name or its public website address.");
 }
 
-export function normalizeTarget(input: string): { url: URL; guessedFromName: boolean } {
+export function normalizeTarget(input: string): { url: URL; guessedFromName: boolean; portal?: string } {
   const value = input.trim();
+  const portal = portalFor(value);
+  if (portal) return { url: new URL(portal.docs), guessedFromName: false, portal: portal.name };
   if (/^https?:\/\//i.test(value)) {
     let url: URL;
     try { url = new URL(value); } catch { throw new ResearchError("That web address isn’t valid."); }
@@ -178,12 +182,12 @@ export function proseMatch(re: RegExp, pages: Page[]): { page: Page; quote: stri
   return null;
 }
 
-const nuancePatterns: { topic: string; re: RegExp; blocker: boolean }[] = [
+const nuancePatterns: { topic: string; re: RegExp; blocker: boolean; context?: RegExp }[] = [
   { topic: "Provider review", re: patterns.review, blocker: true },
   { topic: "Security assessment", re: patterns.heavy, blocker: true },
   { topic: "Admin approval", re: /admin(istrator)?s? (consent|approval|must approve|can (restrict|approve|block))|workspace (admin|owner)s?|organi[sz]ation (owner|admin)s?/i, blocker: true },
-  { topic: "Partner program", re: /partner program|become a partner|partner application|technology partner/i, blocker: true },
-  { topic: "Scopes", re: /\bscopes?\b/i, blocker: false },
+  { topic: "Partner program", re: /partner program|become a partner|partner application|technology partner/i, blocker: true, context: /\b(api|oauth|developers?|apps?|marketplace|listing|credentials)\b/i },
+  { topic: "Scopes", re: /\bscopes?\b(?!\s+of\b)/i, blocker: false, context: /oauth|permission|access|token|authori[sz]|consent|grant|\bapi\b|\bapps?\b|\b(request|need|read|write)\b/i },
   { topic: "Redirect URL rules", re: /redirect[_ ]ur[il]s?[^.]{0,80}\b(must|exactly|match|https)\b|callback url[^.]{0,80}\b(must|exactly|match)\b/i, blocker: false },
   { topic: "PKCE", re: /\bPKCE\b|proof key for code exchange/i, blocker: false },
   { topic: "Refresh tokens", re: /refresh[_ ]tokens?/i, blocker: false },
@@ -193,16 +197,22 @@ const nuancePatterns: { topic: string; re: RegExp; blocker: boolean }[] = [
 ];
 
 /** The sentence containing `index`, bounded by . ! ? — or null if it reads like navigation rather than prose. */
-export function proseSentence(text: string, index: number): string | null {
+// "e.g." and friends are not sentence ends. Masked with same-length text so indexes stay valid.
+const maskAbbrev = (t: string) => t.replace(/\b(e\.g|i\.e|etc|vs|approx|incl)\./gi, (m) => m.replace(/\./g, "#"));
+
+export function proseSentence(raw: string, index: number): string | null {
+  const text = maskAbbrev(raw);
   const before = text.slice(Math.max(0, index - 300), index);
   const cut = Math.max(before.lastIndexOf(". "), before.lastIndexOf("! "), before.lastIndexOf("? "));
   const start = cut === -1 ? Math.max(0, index - 300) : index - before.length + cut + 2;
   const after = text.slice(index, index + 300);
   const end = after.search(/[.!?](\s|$)/);
   if (end === -1) return null;
-  const sentence = text.slice(start, index + end + 1).trim();
+  const sentence = raw.slice(start, index + end + 1).trim();
   const words = sentence.split(/\s+/);
   if (sentence.length < 30 || sentence.length > 280 || words.length < 6) return null;
+  // Code, templates and markup are not requirements: "{{username}}", "${id}", "a = b", "<tag>".
+  if (/[{}<>|=]|\$\{|%s\b|\[\w+\]/.test(sentence)) return null;
   // Menus and footers are runs of Capitalised Link Labels; real sentences are mostly lower-case words.
   const capitalised = words.filter((w) => /^[A-Z]/.test(w)).length;
   if (capitalised / words.length > 0.45) return null;
@@ -219,6 +229,7 @@ export function findNuances(pages: Page[], limit = 8): Nuance[] {
         const quote = proseSentence(page.text, m.index ?? 0);
         if (!quote || out.some((o) => o.quote === quote)) continue;
         if (n.blocker && !DEV_CONTEXT.test(quote)) continue;
+        if (n.context && !n.context.test(quote)) continue;
         out.push({ topic: n.topic, quote, url: page.url, blocker: n.blocker });
         break found;
       }
@@ -228,21 +239,17 @@ export function findNuances(pages: Page[], limit = 8): Nuance[] {
   return out;
 }
 
-const sentenceAround = (text: string, index: number) => {
-  const start = Math.max(text.lastIndexOf(". ", index) + 2, index - 220, 0);
-  const endAt = text.indexOf(". ", index);
-  const end = endAt === -1 ? Math.min(text.length, index + 240) : Math.min(endAt + 1, index + 240);
-  return text.slice(start, end).trim();
-};
 
-/** A timeline is only reported when a page sentence mentions review/approval AND a number of days/weeks. */
+/** A timeline is only reported when one prose sentence is about reviewing or approving an app or integration AND
+ *  gives a number of hours/days/weeks. ("Capital payouts take 2 days" or a code template never qualify.) */
 export function findStatedWait(pages: Page[]): { quote: string; url: string } | null {
   const time = /\b\d{1,2}(\s?[–-]\s?\d{1,2})?\s+(business\s+|working\s+)?(hours?|days?|weeks?)\b/i;
-  const topic = /review|approval|approve|verification|verify/i;
+  const topic = /\b(review|approval|approve[ds]?|verification|verif(y|ied))\b/i;
+  const about = /\b(apps?|applications?|integrations?|oauth|scopes?|permissions?|developer|listing|submission)\b/i;
   for (const page of pages) {
     for (const m of page.text.matchAll(new RegExp(time.source, "gi"))) {
-      const sentence = sentenceAround(page.text, m.index || 0);
-      if (sentence.length >= 25 && sentence.length <= 300 && topic.test(sentence)) return { quote: sentence, url: page.url };
+      const sentence = proseSentence(page.text, m.index || 0);
+      if (sentence && topic.test(sentence) && about.test(sentence)) return { quote: sentence, url: page.url };
     }
   }
   return null;
@@ -331,9 +338,15 @@ export const displayName = (title: string, host: string) => {
 
 export async function investigate(input: string, deps: Deps = {}): Promise<Report> {
   const fetcher = deps.fetcher ?? fetch;
-  const { url, guessedFromName } = normalizeTarget(input);
+  const { url, guessedFromName, portal } = normalizeTarget(input);
 
-  const home = await readPage(fetcher, url.toString(), 8000);
+  let home = await readPage(fetcher, url.toString(), 8000);
+  // "Notion Calendar" → notioncalendar.com failed: try the brand alone (notion.com) before giving up.
+  const words = input.trim().split(/\s+/);
+  if (!home && guessedFromName && words.length > 1) {
+    const first = words[0].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    if (first.length >= 3) home = await readPage(fetcher, `https://${first}.com/`, 8000);
+  }
   if (!home) {
     throw new ResearchError(
       guessedFromName
@@ -389,7 +402,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   if (aiFacts?.reviewRequired) review = true;
 
   const authFound = oauth || apiKey;
-  const name = displayName(home.page.title, finalHost);
+  const name = portal ?? displayName(home.page.title, finalHost);
   const difficulty: Difficulty = !authFound ? "Unknown" : review && (heavy || stated) ? "Hard" : review ? "Moderate" : oauth && register ? "Easy" : apiKey && !oauth ? "Easy" : "Moderate";
   const effort = { Easy: "About 30–90 minutes", Moderate: "About 1–3 hours", Hard: "Half a day or more", Unknown: "Can’t tell yet" }[difficulty];
 
@@ -419,7 +432,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   const scopePage = nuances.find((n) => n.topic === "Scopes");
   const reviewPage = reviewHit?.page ?? (aiFacts?.reviewQuote ? pages.find((p) => p.url === aiFacts?.reviewQuote?.url) : undefined);
   const trace: TraceStep[] = [
-    { step: guessedFromName ? `Guess the website from the name (${rootHost(finalHost)})` : `Open ${rootHost(finalHost)}`, found: true, url: home.page.url },
+    { step: portal ? `Start at ${portal}’s official developer docs` : guessedFromName ? `Guess the website from the name (${rootHost(finalHost)})` : `Open ${rootHost(finalHost)}`, found: true, url: home.page.url },
     { step: "Find the developer or API docs", found: Boolean(docsPage), url: docsPage?.url },
     { step: "Find how apps sign in (OAuth or API keys)", found: Boolean(authPage), url: authPage?.url },
     { step: "Find how to register an app and get credentials", found: Boolean(regPage), url: regPage?.url },
@@ -431,7 +444,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
 
   const host = rootHost(finalHost);
   const agentDid = [
-    guessedFromName ? `Guessed the website ${host} from the name you typed` : `Opened ${host}`,
+    portal ? `Started at ${portal}’s official developer docs (a known address, not a guess)` : guessedFromName ? `Guessed the website ${host} from the name you typed` : `Opened ${host}`,
     `Read ${pages.length} public page${pages.length === 1 ? "" : "s"} and looked for OAuth, app setup and review rules`,
     ...(secondPass ? ["Found nothing on the first pass, so also tried the usual developer-docs addresses"] : []),
     ...(nuances.length ? [`Quoted ${nuances.length} requirement${nuances.length === 1 ? "" : "s"} word for word from those pages`] : []),
@@ -471,7 +484,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     difficulty: { value: difficulty, label: authFound ? "estimate" : "unknown" },
     effort: { value: effort, label: authFound ? "estimate" : "unknown" },
     wait: stated
-      ? { value: "Stated on the provider’s page", label: "tested", quote: stated.quote }
+      ? { value: "Stated on the provider’s page", label: "found", quote: stated.quote }
       : review
         ? { value: "Not published on the pages we read", label: "unknown", quote: aiFacts?.reviewQuote?.quote }
         : authFound

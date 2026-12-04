@@ -15,7 +15,6 @@ const subscribe = (cb: () => void) => {
   return () => { listeners.delete(cb); window.removeEventListener("storage", cb); };
 };
 
-export const FREE_RUN_KEY = "authpilot-free-run-target";
 const PROGRESS_KEY = "authpilot-progress";
 
 let cachedRaw: string | null | undefined;
@@ -36,9 +35,4 @@ export function useProgress() {
   const completed = useSyncExternalStore(subscribe, readProgress, () => emptyProgress);
   const toggle = (key: string) => store.set(PROGRESS_KEY, JSON.stringify({ ...readProgress(), [key]: !readProgress()[key] }));
   return { completed, toggle };
-}
-
-/** Inputs/targets of the one anonymous free live check, newline separated. Null until it has been used. */
-export function useFreeRun() {
-  return useSyncExternalStore(subscribe, () => store.get(FREE_RUN_KEY), () => null);
 }

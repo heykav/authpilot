@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { SiteFooter } from "@/components/site-footer";
 import { NotFoundSearch } from "@/components/not-found-search";
 import { guides } from "@/lib/guides";
 import { toCard } from "@/lib/catalog";
@@ -18,6 +19,7 @@ export default function NotFound() {
           <p className="sub small-links"><Link href="/">Back to home</Link></p>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { categories, type Category } from "@/lib/guide-types";
 import { shortEffort, type GuideCard } from "@/lib/catalog";
 import { Meter } from "./meter";
+import { AppIcon } from "@/components/app-icon";
 
 const COMPACT = 8;
 
@@ -52,7 +53,7 @@ export function ProviderLibrary({ cards: guides }: { cards: readonly GuideCard[]
           {matches.slice(0, COMPACT).map((g) => (
             <Link key={g.slug} className="card app-card spot" href={`/guides/${g.slug}`}>
               <span className="card-top">
-                <span className="app-icon" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+                <AppIcon slug={g.slug} initials={g.initials} accent={g.accent} />
                 <Meter value={g.difficulty} />
               </span>
               <b>{g.name}</b>
@@ -66,7 +67,7 @@ export function ProviderLibrary({ cards: guides }: { cards: readonly GuideCard[]
           {matches.map((g) => (
             <li key={g.slug}>
               <Link href={`/guides/${g.slug}`}>
-                <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+                <AppIcon slug={g.slug} initials={g.initials} accent={g.accent} size="small" />
                 <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}{g.fieldTested && <em>Tested</em>}</b><small>{g.category} · {g.authType}</small></span>
                 <Meter value={g.difficulty} bare />
               </Link>

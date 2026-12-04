@@ -442,7 +442,7 @@ const rows: Row[] = [
     blockers: [["Per-instance setup", "Every customer instance needs its own registration by its admin.", "Ship an admin setup guide with exact field values."], ["Role-based access", "Data access follows the connecting user’s ServiceNow roles.", "List the roles your agent needs."]],
     src: [["ServiceNow developer: OAuth", "https://developer.servicenow.com/dev.do#!/reference/api/latest/rest/c_OAuthAPI"]] },
   // ───────── Marketing
-  { slug: "facebook", name: "Facebook", cat: "Marketing", auth: "OAuth 2.0 (Facebook Login, Graph API)", hosts: ["facebook.com", "fb.com"], aliases: ["meta", "facebook login", "meta graph api"], d: "Hard", effort: "Half a day",
+  { slug: "facebook", name: "Facebook", cat: "Marketing", auth: "OAuth 2.0 (Facebook Login, Graph API)", hosts: ["facebook.com", "fb.com"], aliases: ["facebook login", "meta graph api", "facebook pages", "instagram graph api"], d: "Hard", effort: "Half a day",
     summary: "Create a Meta app, add Facebook Login, and request permissions; most permissions beyond the basics need Meta’s App Review, and some need business verification.",
     path: ["Meta app", "Users connect their Facebook accounts or Pages", "*Create an app in Meta for Developers", "Add Facebook Login and the redirect URIs", "Request only the permissions you need", "*Submit for App Review and complete business verification where required"],
     blockers: [["App Review", "Advanced permissions require App Review with a screencast of each use.", "Plan the review before you promise a launch date; no timeline is claimed here."], ["Business verification", "Some permissions also need the business to be verified.", "Start verification early."]],

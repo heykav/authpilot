@@ -59,7 +59,7 @@ svg { width: 16px; height: 16px; flex: none; }
 .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); }
 .pill.high { color: var(--bad); } .pill.medium { color: var(--warn); } .pill.low { color: var(--good); }
 .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; width: fit-content; }
-.tag.tested, .tag.verified { background: #273019; color: var(--accent); }
+.tag.tested, .tag.verified, .tag.found { background: #273019; color: var(--accent); }
 .tag.estimate, .tag.estimated { background: #302819; color: var(--warn); }
 .tag.unknown { background: #25282a; color: var(--muted); }
 
@@ -512,3 +512,22 @@ details.sources-box summary h2 { margin: 0; }
 .blocker-src a svg { width: 12px; height: 12px; vertical-align: -1px; margin-left: 3px; }
 .blocker-src.note { border-left-color: #4a3a1d; background: transparent; padding: 6px 0 0 0; border-left: 0; }
 .own-card a { color: var(--accent); }
+
+/* "Did you mean" / "which app" prompt under the search box */
+.choice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px auto 0; max-width: 640px; padding: 10px 14px; border: 1px solid #2c3326; border-radius: 12px; background: #111410; color: #c9cfd1; font-size: 14px; }
+.choice .chip.pick { border-color: #4a5a2a; color: var(--accent); text-decoration: none; }
+.choice .ghost { font-size: 13px; }
+.legal ul { padding-left: 20px; display: grid; gap: 6px; }
+
+/* Official provider icons sit on a light tile so transparent and dark marks stay visible on the dark UI. */
+.app-icon.logo { background: #f4f5f2; padding: 5px; overflow: hidden; border-color: #ffffff2e; }
+.app-icon.logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; display: block; }
+.app-icon.large.logo { padding: 8px; }
+.choice .app-icon { width: 20px; height: 20px; padding: 2px; border-radius: 5px; }
+
+/* Key facts: verbatim, hand-checked sentences from official docs */
+.facts { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.facts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.facts blockquote { margin: 0; flex: 1 1 320px; color: var(--text); }
+.facts a { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.facts a svg { width: 12px; height: 12px; }

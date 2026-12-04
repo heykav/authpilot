@@ -103,7 +103,7 @@ test("canonical names, slugs, aliases and hosts resolve to the right guide", () 
     "Microsoft 365": "microsoft", "Azure AD": "microsoft", "https://login.microsoftonline.com/common": "microsoft",
     "SFDC": "salesforce", "https://acme.my.salesforce.com": "salesforce", "AppExchange": "salesforce",
     "Jira": "atlassian", "https://docs.github.com/en": "github", "Gmail": "google", "monday": "monday", "Zoho": "zoho-crm",
-    "quickbooks online": "quickbooks", "Intuit": "quickbooks", "Twitter": "x", "https://x.com/home": "x", "Meta": "facebook", "SP-API": "amazon-seller", "https://us-east-1.console.aws.amazon.com": "aws", "helpscout": "help-scout", "https://acme.zendesk.com": "zendesk", "DataDog": "datadog",
+    "quickbooks online": "quickbooks", "Intuit": "quickbooks", "Twitter": "x", "https://x.com/home": "x", "meta graph api": "facebook", "SP-API": "amazon-seller", "https://us-east-1.console.aws.amazon.com": "aws", "helpscout": "help-scout", "https://acme.zendesk.com": "zendesk", "DataDog": "datadog",
   };
   for (const [q, slug] of Object.entries(cases)) assert.equal(findGuide(q)?.slug, slug, q);
 });

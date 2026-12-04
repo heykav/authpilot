@@ -4,5 +4,5 @@ import { guides } from "@/lib/guides";
 const base = "https://authpilot.krishnaanubhav.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: base }, { url: `${base}/privacy` }, { url: `${base}/terms` }, ...guides.map((g) => ({ url: `${base}/guides/${g.slug}` }))];
+  return [{ url: base }, { url: `${base}/privacy` }, { url: `${base}/terms` }, { url: `${base}/evidence` }, ...guides.map((g) => ({ url: `${base}/guides/${g.slug}` }))];
 }

@@ -10,11 +10,12 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 2. **Deep and sourced:** [/guides/microsoft](https://authpilot.krishnaanubhav.com/guides/microsoft) and [/guides/salesforce](https://authpilot.krishnaanubhav.com/guides/salesforce).
 3. **Concise, with quoted blockers:** [/guides/dropbox](https://authpilot.krishnaanubhav.com/guides/dropbox). The 50-user production deadline is quoted from Dropbox’s own docs.
 4. **Live check of an app outside the library:** click Calendly, Webflow or Eventbrite on the home page, or type any app.
-5. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `POST /api/research`.
+5. **Evidence and known misses:** [/evidence](https://authpilot.krishnaanubhav.com/evidence).
+6. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `POST /api/research`.
 
 ## What’s in it
 
-- **100 guides.** 6 are deep guides with several setup paths and claim-level sources. 94 are concise guides built on official docs.
+- **100 guides, each with the provider’s official icon.** 6 are deep guides with several setup paths and claim-level sources. 94 are concise guides built on official docs. 15 widely used apps add “Key facts from the docs”: verbatim sentences from their OAuth docs, read by a person.
 - **Blockers with provenance.** In the concise guides, 51 of 98 blockers quote a sentence from an official page. The other 47 are marked “Our note · not confirmed in the docs”. Two blockers turned out to be wrong when checked against the docs (PagerDuty’s admin step, Personio’s attribute rule) and were corrected.
 - **Composio status for every app.** Each guide was checked against Composio’s toolkit catalog on 5 Dec 2026:
   - 48 have Composio-managed OAuth.
@@ -24,7 +25,7 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
   - 11 aren’t in the catalog.
 
   The “recommended start” on each guide follows from that check.
-- **Live investigator.** It reads the site and its docs and follows auth links. It counts a review requirement only when a real sentence about apps states it, and it quotes requirements word for word. An AI cross-check is kept only if it quotes the pages exactly. Known apps return their library guide instead of a live guess.
+- **Live investigator.** It reads the site and its docs and follows auth links. It counts a review requirement only when a real sentence about apps states it, and it quotes requirements word for word. An AI cross-check is kept only if it quotes the pages exactly. Known apps return their library guide instead of a live guess. “Meta” asks which app you mean, “Slak” suggests Slack, and 32 well-known apps outside the library (Spotify, YouTube, Instagram…) start at their official docs instead of a `.com` guess.
 - **Field tests.** Two were run end to end on 5 Dec 2026:
   - **Google:** an agent created the project, consent screen and client, then published and signed in.
   - **GitHub:** a real OAuth app, device-flow sign-in, refresh and revoke.
@@ -35,9 +36,10 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 
 - **SSRF protection.** Every redirect hop is re-checked against private, loopback, link-local and metadata hosts. Pages are size-capped.
 - **Headers.** Strict CSP, HSTS and `frame-ancestors 'none'`.
+- **Static pages.** The home page and all 100 guides are served as prebuilt files, so a burst of traffic doesn’t hit the Worker’s CPU limit.
 - **Limits, enforced on the server:**
   - about 10 checks a minute per IP;
-  - 3 live checks a day per network without an account, 50 when signed in with Google.
+  - 10 live checks a day per network without an account, 50 when signed in with Google. There is no browser-side wall.
 
   The counts are stored as salted hashes in D1, never as raw IPs or emails. Protections fail closed in production.
 - **Google sign-in** is real (OAuth with PKCE, verified ID token, signed httpOnly cookie).

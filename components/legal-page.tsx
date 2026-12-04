@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
+import { SiteFooter } from "@/components/site-footer";
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   return (
@@ -12,6 +13,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         {children}
         <p><Link href="/">Back to AuthPilot</Link></p>
       </main>
+      <SiteFooter />
     </div>
   );
 }
