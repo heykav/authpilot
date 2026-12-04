@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Blocks, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, ExternalLink, FileCheck2, Github, Home, Link2, LoaderCircle, Search, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
+import { ArrowRight, Blocks, Check, ChevronRight, CircleAlert, Clock3, ExternalLink, FileCheck2, Github, Link2, LoaderCircle, Search, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
 import { Guide, guides } from "@/lib/guides";
 
 type Run = {id:string;target:string;title:string;investigatedAt:string;durationMs:number;status:string;signals:string[];links:string[];claims:{claim:string;source:string;status:string}[];next:string;error?:string};
@@ -24,15 +24,14 @@ export default function AuthPilot({ initialSlug }: { initialSlug?: string }) {
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><div className="mark"><Waypoints size={19}/></div><span>AuthPilot</span><span className="beta">BETA</span></div>
-      <button className="project-switcher"><span className="project-avatar">AP</span><span><small>PLATFORM PROJECT</small><b>AuthPilot</b></span><ChevronDown/></button>
-      <nav><small className="nav-label">BUILD</small><a><Home/>Overview</a><a className="active"><Blocks/>Toolkits</a><a href="#research"><Sparkles/>Research agent</a><small className="nav-label">OPERATE</small><a href="#methodology"><FileCheck2/>Evidence logs</a><a><ShieldCheck/>Auth configs</a></nav>
+      <nav><a className="active"><Blocks/>Guides</a><a href="#research"><Sparkles/>Research an app</a><a href="#methodology"><FileCheck2/>How evidence works</a></nav>
       <div className="side-foot"><div className="composio">Built as a product extension for<br/><b>Composio</b></div><span className="repo-pending"><Github/>Repository ready locally</span></div>
     </aside>
     <main className="main">
-      <div className="product-topbar"><span>Platform</span><ChevronRight/><b>AuthPilot</b><div><button><Search/> <span>Search</span><kbd>⌘ K</kbd></button><span className="top-status"><i/>All systems operational</span></div></div>
-      <header><div><span className="eyebrow">OAUTH ONBOARDING INTELLIGENCE</span><h1>Know the path before<br/>you build the integration.</h1><p>Scope-aware setup guidance, approval branches, human handoffs, and claim-level evidence.</p></div><div className="status-pill"><span/> Evidence-first preview</div></header>
+      <div className="product-topbar"><span>AuthPilot</span><div><span className="top-status"><i/>Live</span></div></div>
+      <header><div><span className="eyebrow">OAUTH SETUP, MADE CLEAR</span><h1>What app are you<br/>trying to connect?</h1><p>Get the right setup path, likely blockers, and verified next steps.</p></div></header>
       <section className="decision-strip"><div><ShieldCheck/><span><b>Start with managed auth</b><small>Fastest route for prototyping and most production use.</small></span></div><ArrowRight/><div><Waypoints/><span><b>Graduate to custom</b><small>When branding, scopes, quota, or provider policy requires it.</small></span></div></section>
-      <section><div className="section-head"><div><span className="section-kicker">TOOLKITS</span><h2>OAuth readiness library</h2><p>Four varied provider paths, researched against official sources.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search toolkits"/></label></div>
+      <section><div className="section-head"><div><h2>Choose an app</h2><p>Open a ready-to-use guide or investigate a different provider below.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search apps"/></label></div>
         <div className="cards">{filtered.map(g=><button className="guide-card" key={g.slug} onClick={()=>openGuide(g)}><div className="card-top"><span className="app-icon" style={{background:g.accent}}>{g.initials}</span><span className={cn("difficulty",g.difficulty.toLowerCase())}>{g.difficulty}</span></div><h3>{g.name}</h3><p>{g.summary}</p><div className="stats"><span><Clock3/> {g.effort} active</span><span><ShieldCheck/> {g.evidence.filter(e=>e.status==="verified").length} verified claims</span></div><div className="open">Open readiness guide <ChevronRight/></div></button>)}</div>
       </section>
       <section id="research" className="research"><div className="research-copy"><span className="eyebrow">LIVE, KEYLESS INVESTIGATION</span><h2>Investigate an unfamiliar provider.</h2><p>AuthPilot fetches the public provider website, detects authorization and developer-documentation signals, and records exactly what was tested. It does not invent approval requirements.</p><div className="limitations"><CircleAlert/><span><b>Honest boundary</b> — this preview does not have a web-search or LLM API key. Give it a provider domain or direct documentation URL; deeper claims remain explicitly unverified.</span></div></div><div className="research-panel"><label>Provider website</label><div className="target-input"><input value={target} onChange={e=>setTarget(e.target.value)} onKeyDown={e=>e.key==="Enter"&&investigate()} placeholder="example.com or docs.example.com/oauth"/><button disabled={running||target.length<3} onClick={investigate}>{running?<LoaderCircle className="spin"/>:<Sparkles/>}{running?"Investigating…":"Investigate"}</button></div>{run&&<ResearchResult run={run}/>}</div></section>
