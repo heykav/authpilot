@@ -9,5 +9,8 @@ routes = [{ pattern = "authpilot.krishnaanubhav.com", custom_domain = true }]
 directory = ".open-next/assets"
 binding = "ASSETS"
 
+[ai]
+binding = "AI"
+
 [observability]
 enabled = true
