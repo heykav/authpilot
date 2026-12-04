@@ -1,0 +1,13 @@
+name = "authpilot"
+main = ".open-next/worker.js"
+upload_source_maps = true
+compatibility_date = "2026-12-04"
+compatibility_flags = ["nodejs_compat"]
+routes = [{ pattern = "authpilot.krishnaanubhav.com", custom_domain = true }]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true
