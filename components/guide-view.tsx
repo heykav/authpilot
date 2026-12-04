@@ -6,6 +6,8 @@ import type { Guide } from "@/lib/guides";
 import { useProgress } from "@/lib/browser-store";
 import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
+import { Meter } from "./meter";
+import { SectionNav } from "./section-nav";
 
 const evidenceLabel = { verified: "From official source", unverified: "Official link · not checked", estimated: "Our estimate", tested: "Tested" } as const;
 
@@ -52,16 +54,18 @@ export default function GuideView({ guide }: { guide: Guide }) {
         </section>
 
         <dl className="stats four stagger">
-          <div><dt>How hard</dt><dd>{guide.difficulty}</dd></div>
+          <div><dt>How hard</dt><dd><Meter value={guide.difficulty} /></dd></div>
           <div><dt>Your active effort</dt><dd>{guide.effort}</dd></div>
           <div><dt>Wait for approval</dt><dd>{guide.wait}</dd></div>
           <div><dt>Sign-in method</dt><dd>{guide.authType}</dd></div>
           <div><dt>Composio managed auth</dt><dd>{guide.managed ? "Available" : "Check catalog"}</dd></div>
         </dl>
 
+        <SectionNav items={[["steps", "Steps"], ...(test ? [["tried", "We tried it"] as [string, string]] : []), ["blockers", "Blockers"], ["own-app", "Own app?"], ["sources", "Sources"]]} />
+
         <section className="callout pop"><Sparkles aria-hidden="true" /><div><small>Recommended start</small><b>{guide.decision}</b></div></section>
 
-        <section aria-labelledby="g-path">
+        <section id="steps" aria-labelledby="g-path">
           <h2 id="g-path">Pick your situation</h2>
           <p className="muted">{guide.scopeNote}</p>
           <div className="path-tabs" role="group" aria-label="Situation">
@@ -69,7 +73,10 @@ export default function GuideView({ guide }: { guide: Guide }) {
               <button key={p.label} aria-pressed={i === path} className={i === path ? "active" : ""} onClick={() => setPath(i)}>{p.label}<small>{p.when}</small></button>
             ))}
           </div>
-          <p className="progress" aria-live="polite">{doneCount} of {steps.length} steps done · saved in this browser</p>
+          <div className="progress">
+            <div className="bar" aria-hidden="true"><i style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>
+            <span aria-live="polite">{doneCount} of {steps.length} steps done · saved in this browser</span>
+          </div>
           <ul className="checklist stagger" key={path}>
             {steps.map((step, i) => {
               const key = `${guide.slug}-${path}-${i}`;
@@ -85,10 +92,11 @@ export default function GuideView({ guide }: { guide: Guide }) {
               );
             })}
           </ul>
+          {doneCount === steps.length && <p className="all-done pop" role="status"><Check aria-hidden="true" /> All {steps.length} steps done. Run one real sign-in end to end before you ship.</p>}
         </section>
 
         {test && (
-          <section aria-labelledby="g-test" className="panel field-test reveal">
+          <section id="tried" aria-labelledby="g-test" className="panel field-test reveal">
             <h2 id="g-test"><FlaskConical aria-hidden="true" /> We tried it · {test.date}</h2>
             <p><b>Goal:</b> {test.goal}</p>
             <p className="outcome"><b>Outcome:</b> {test.outcome}</p>
@@ -109,7 +117,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </section>
         )}
 
-        <section aria-labelledby="g-block" className="reveal">
+        <section id="blockers" aria-labelledby="g-block" className="reveal">
           <h2 id="g-block">What usually goes wrong</h2>
           <p className="muted">Sort these out before you promise a launch date.</p>
           <div className="blockers">
@@ -119,7 +127,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </div>
         </section>
 
-        <section aria-labelledby="g-own" className="reveal">
+        <section id="own-app" aria-labelledby="g-own" className="reveal">
           <h2 id="g-own">Do you need your own {guide.name} OAuth app?</h2>
           <p className="muted">Three pieces connect: the <b>provider OAuth app</b> (client ID, secret, consent screen, any review) → <b>your integration</b> (the auth config that uses it) → <b>each user’s connection</b> (their consent and tokens). You only register an app if you can’t borrow one.</p>
           <div className="own-grid">
@@ -136,7 +144,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </div>
         </section>
 
-        <section aria-labelledby="g-src" className="reveal">
+        <section id="sources" aria-labelledby="g-src" className="reveal">
           <details className="sources-box">
           <summary><h2 id="g-src">Sources and how sure we are · {guide.evidence.length}</h2></summary>
           <div>

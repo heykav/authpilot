@@ -3,6 +3,8 @@ import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { categories, guides, type Category } from "@/lib/guides";
+import { shortEffort } from "@/lib/suggest";
+import { Meter } from "./meter";
 
 const COMPACT = 8;
 const anchors = guides.filter((g) => g.tier === "anchor").length;
@@ -51,11 +53,11 @@ export function ProviderLibrary() {
             <Link key={g.slug} className="card app-card spot" href={`/guides/${g.slug}`}>
               <span className="card-top">
                 <span className="app-icon" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
-                <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>
+                <Meter value={g.difficulty} />
               </span>
               <b>{g.name}</b>
               <small>{g.summary}</small>
-              <span className="card-foot">{g.fieldTest ? "Field-tested" : g.tier === "anchor" ? "Deep guide" : g.category} · {g.effort} <ChevronRight aria-hidden="true" /></span>
+              <span className="card-foot"><span>{g.fieldTest ? "Field-tested" : g.tier === "anchor" ? "Deep guide" : g.category} · {shortEffort(g.effort)}</span> <ChevronRight aria-hidden="true" /></span>
             </Link>
           ))}
         </div>
@@ -66,7 +68,7 @@ export function ProviderLibrary() {
               <Link href={`/guides/${g.slug}`}>
                 <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
                 <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}{g.fieldTest && <em>Tested</em>}</b><small>{g.category} · {g.authType}</small></span>
-                <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>
+                <Meter value={g.difficulty} bare />
               </Link>
             </li>
           ))}

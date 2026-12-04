@@ -392,7 +392,7 @@ svg { width: 16px; height: 16px; flex: none; }
 /* Checklist tick */
 .checklist button { transition: background .2s, border-color .2s, transform .12s; }
 .checklist button:active { transform: scale(.99); }
-.checklist button.done .num svg { animation: tick .35s cubic-bezier(.2, .9, .3, 1.4); color: var(--accent); }
+.checklist button.done .num svg { animation: tick .35s cubic-bezier(.2, .9, .3, 1.4); color: var(--accent-ink); stroke-width: 3; }
 @keyframes tick { from { transform: scale(.4) rotate(-20deg); } }
 
 /* Collapsible sources */
@@ -425,3 +425,65 @@ details.sources-box summary h2 { margin: 0; }
   .nav-actions .ghost, .guide-nav > .ghost { padding: 0 8px; font-size: 13px; }
   .path-tabs { display: grid; grid-template-columns: 1fr; }
 }
+
+/* ================= quality pass: search suggestions, meters, guide navigation ================= */
+/* The hero clips only its background, so the suggestion list can overflow it. */
+.hero { overflow: visible; z-index: 5; }
+.hero-bg { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.hero-bg .aurora, .hero-bg .grid-bg { z-index: 0; }
+.search { grid-template-columns: auto 1fr auto auto; }
+.kbd-hint, .suggest kbd { font: 600 12px var(--mono); color: var(--muted); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; background: var(--raised); }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30; display: grid; gap: 2px; padding: 6px; border: 1px solid var(--line-strong); border-radius: 14px; background: #0f1112; box-shadow: 0 24px 60px #000a, 0 0 0 1px #ffffff08 inset; text-align: left; }
+.suggest.open { animation: drop .18s cubic-bezier(.2, .8, .2, 1); transform-origin: top center; }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.suggest li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.suggest li.active { background: var(--raised); box-shadow: inset 2px 0 0 var(--accent); }
+.suggest .app-icon.small { width: 32px; height: 32px; font-size: 11px; border-radius: 8px; }
+.s-text { display: grid; min-width: 0; }
+.s-text b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-text small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-kind { color: #5d6467; }
+.suggest li.live { grid-template-columns: auto 1fr auto; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 2px; padding-top: 10px; }
+.suggest li.live b { color: var(--accent); }
+.live-icon { background: #1a2114; color: var(--accent); border-color: #3c4725; }
+.live-icon svg { width: 16px; height: 16px; }
+
+/* Difficulty meter */
+.meter { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.meter .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.meter .bars i { width: 4px; border-radius: 1px; background: #2c3133; }
+.meter .bars i:nth-child(1) { height: 5px; } .meter .bars i:nth-child(2) { height: 8px; } .meter .bars i:nth-child(3) { height: 12px; }
+.meter.m1 { color: var(--good); } .meter.m1 .bars i:nth-child(-n+1) { background: var(--good); }
+.meter.m2 { color: var(--warn); } .meter.m2 .bars i:nth-child(-n+2) { background: var(--warn); }
+.meter.m3 { color: var(--bad); } .meter.m3 .bars i { background: var(--bad); }
+.stats dd .meter { font-size: 18px; gap: 10px; color: var(--text); }
+.stats dd .meter .bars { height: 16px; } .stats dd .meter .bars i { width: 5px; }
+.stats dd .meter .bars i:nth-child(1) { height: 7px; } .stats dd .meter .bars i:nth-child(2) { height: 11px; } .stats dd .meter .bars i:nth-child(3) { height: 16px; }
+.card-foot > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.card-foot { gap: 8px; }
+
+/* Guide: sticky section nav */
+.section-nav { position: sticky; top: 61px; z-index: 3; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 6px; margin-inline: -6px; border-radius: 12px; background: #090a0be6; backdrop-filter: blur(10px); }
+.section-nav::-webkit-scrollbar { display: none; }
+.section-nav a { flex: none; padding: 7px 14px; border-radius: 99px; font-size: 13px; color: var(--muted); text-decoration: none; border: 1px solid transparent; transition: color .15s, background .15s, border-color .15s; }
+.section-nav a:hover { color: var(--text); background: var(--raised); }
+.section-nav a[aria-current="true"] { color: var(--accent); border-color: #3c4725; background: #151a0f; }
+.guide-main > section[id] { scroll-margin-top: 124px; }
+
+/* Guide: checklist progress */
+.progress { display: grid; gap: 8px; margin-bottom: 12px; }
+.progress .bar { height: 6px; border-radius: 99px; background: var(--raised); overflow: hidden; }
+.progress .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9fcf2a, var(--accent)); box-shadow: 0 0 12px #d8ff5560; transition: width .45s cubic-bezier(.2, .8, .2, 1); }
+.all-done { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 14px; border: 1px solid #3c4725; border-radius: 10px; background: #151a0f; color: var(--accent); font-weight: 600; }
+
+@media (max-width: 600px) {
+  .kbd-hint { display: none; }
+  .search { grid-template-columns: auto 1fr auto; }
+  .suggest .s-kind, .suggest li .meter { display: none; }
+  .suggest li { grid-template-columns: auto 1fr; }
+  .suggest li.live kbd { display: none; }
+  .section-nav { top: 57px; }
+}
+@media (prefers-reduced-motion: reduce) { .suggest.open { animation: none; } .progress .bar i { transition: none; } }
+.search { z-index: 6; }
+.suggest[hidden] { display: none; }

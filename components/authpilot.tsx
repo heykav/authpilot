@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, CircleAlert, FileText, Link2, LoaderCircle, Search } from "lucide-react";
+import { Check, CircleAlert, FileText, Link2, LoaderCircle } from "lucide-react";
 import { guides, knownGuidePath, liveExamples } from "@/lib/guides";
 import { shouldGate } from "@/lib/gate";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
@@ -12,6 +12,7 @@ import { Brand } from "./brand";
 import { CountUp, useTypewriter } from "./motion";
 import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
+import { SearchBox } from "./search-box";
 import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
 type Session = { authenticated: boolean; email?: string | null; google: GoogleStatus };
@@ -136,21 +137,13 @@ export default function AuthPilot() {
 
       <main>
         <section className={`hero${showHome ? "" : " compact"}`} aria-labelledby="page-title">
-          <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
-          <div className="grid-bg" aria-hidden="true" />
+          <div className="hero-bg" aria-hidden="true"><div className="aurora"><i /><i /><i /></div><div className="grid-bg" /></div>
           <div className="container hero-inner">
             <p className="eyebrow rise" style={delay(0)}><span className="dot" aria-hidden="true" /> OAuth setup guides for AI agents</p>
             <h1 id="page-title" className="rise" style={delay(1)}>Connect <span className="shine">any app.</span></h1>
             <p className="sub rise" style={delay(2)}>Type an app. Get the steps, the wait, and what will block you — with sources.</p>
 
-            <form className="search rise" style={delay(3)} role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-              <Search aria-hidden="true" />
-              <label className="visually-hidden" htmlFor="app-input">App name or website</label>
-              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder={placeholder} />
-              <button className="primary" type="submit" disabled={Boolean(running) || target.trim().length < 2}>
-                {running ? <><LoaderCircle className="spin" aria-hidden="true" /> Checking</> : <>Get the guide <ArrowRight aria-hidden="true" /></>}
-              </button>
-            </form>
+            <SearchBox value={target} onChange={setTarget} onSubmit={(v) => submit(v)} running={Boolean(running)} placeholder={placeholder} style={delay(3)} />
 
             <div className="try rise" style={delay(4)} aria-labelledby="live-title">
               <span id="live-title">Try a live check:</span>

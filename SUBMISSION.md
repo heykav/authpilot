@@ -54,7 +54,7 @@ A developer building an AI agent types an app’s name or website and learns wha
 - The Workers AI model had been retired by Cloudflare in May 2026, so every AI cross-check silently fell back to the page scan. We switched to `llama-3.3-70b-instruct-fp8-fast` and wrote a clearer prompt.
 - Early nuance quotes picked up menu text, treated a vendor’s own “SOC 2” badge as a security-assessment requirement, and treated a passing “Marketplace” mention as review. Fixed, with regression tests.
 
-The test suite has 42 tests. They cover library integrity, guide matching, the investigator (with injected fetch, no network), AI validation, quote quality, the Markdown export, the sign-in gate, sign-in session security, and a dedicated security suite.
+The test suite has 48 tests. They cover library integrity, guide matching, the investigator (with injected fetch, no network), AI validation, quote quality, the Markdown export, the sign-in gate, sign-in session security, and a dedicated security suite.
 
 **Security review, 5 December 2026.** Checked with unit tests and again against the live site:
 - **Open redirect, found and fixed.** The post-sign-in `next` value accepted `/<tab>/evil.com`, which browsers resolve off-site. It now accepts only same-site paths with no control characters.

@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { Check, CircleAlert, ExternalLink, UserRound, X } from "lucide-react";
 import type { Label, Report } from "@/lib/research";
+import { Meter } from "./meter";
 
 const labelText: Record<Label, string> = { tested: "Found on the page", estimate: "Our estimate", unknown: "Not confirmed" };
 const shortUrl = (u: string) => { const x = new URL(u); const path = x.pathname.length > 32 ? `${x.pathname.slice(0, 30)}…` : x.pathname; return `${x.hostname.replace(/^www\./, "")}${path === "/" ? "" : path}`; };
@@ -21,7 +22,7 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
       </section>
 
       <dl className="stats">
-        <div><dt>How hard</dt><dd>{report.difficulty.value}</dd><Tag label={report.difficulty.label} /></div>
+        <div><dt>How hard</dt><dd><Meter value={report.difficulty.value} /></dd><Tag label={report.difficulty.label} /></div>
         <div><dt>Your active effort</dt><dd>{report.effort.value}</dd><Tag label={report.effort.label} /></div>
         <div><dt>Wait for approval</dt><dd>{report.wait.value}</dd><Tag label={report.wait.label} />{report.wait.quote && <q className="quote">{report.wait.quote}</q>}</div>
       </dl>

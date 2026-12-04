@@ -98,6 +98,7 @@ No secret is required. In plain `next dev` / `next start` there is no Workers AI
 - `app/api/research/route.ts` — thin handler + Workers AI adapter. `app/api/session/route.ts` + `lib/auth.ts` — server-side auth seam.
 - `lib/guides.ts` — the six anchor guides, `findGuide`, live-example chips. `lib/providers.ts` — the 44 concise guides. `lib/guide-types.ts` — schema. `lib/source-checks.ts` — URLs that were fetched live. `components/provider-library.tsx` — filterable library. `components/` — home, live result, guide view, sign-in dialog.
 - Checklist progress is stored in the browser (`localStorage`).
+- `components/search-box.tsx` — the search combobox: suggests library guides as you type (`lib/suggest.ts`, tested), offers a live check for anything else; ↑/↓, Enter, Esc, and `/` or ⌘K to focus. `components/section-nav.tsx` — sticky jump links with scroll-spy on guide pages. `components/meter.tsx` — three-bar difficulty meter (the word is always shown too).
 - `components/motion.tsx` — scroll reveals, pointer spotlight, count-up stats and the typed placeholder. All of it is decorative: content renders without JS, and `prefers-reduced-motion` turns every animation off.
 
 Server-side fetching refuses non-http(s) targets, credentials in URLs, non-standard ports, IP literals, single-label and `.local`/`.internal`-style hosts, and redirects that land on such hosts. Redirects are followed manually, re-checking every hop, and pages are read as a size-capped stream (`tests/security.test.ts`). Only same-site links from the target are followed.
