@@ -6,7 +6,7 @@ A developer building an AI agent types an app’s name or website and learns wha
 
 ## Try it in two minutes
 
-1. **A field-tested guide:** [/guides/google](https://authpilot.krishnaanubhav.com/guides/google). Scroll to “We tried it”.
+1. **Field-tested guides:** [/guides/google](https://authpilot.krishnaanubhav.com/guides/google) and [/guides/github](https://authpilot.krishnaanubhav.com/guides/github). Scroll to “We tried it”.
 2. **A deep, sourced guide:** [/guides/microsoft](https://authpilot.krishnaanubhav.com/guides/microsoft) (admin consent, publisher verification) or [/guides/salesforce](https://authpilot.krishnaanubhav.com/guides/salesforce) (Spring ’26 connected-app restriction, security review).
 3. **A live check of an app outside the library:** click **Calendly**, **Webflow** or **Eventbrite** on the home page, or type any app. Read “What the agent tried” and “Requirements and nuances · quoted from the docs”.
 4. **Share it:** “Copy link” or “Copy Markdown” on any guide or result.
@@ -39,6 +39,18 @@ A developer building an AI agent types an app’s name or website and learns wha
   - Branding is per project, so a second product in the same project would change another product’s sign-in screen.
   - The client secret is shown once.
   - The new redirect URI worked within about 10 minutes, though the console warns it can take hours.
+
+**GitHub OAuth app, 5 December 2026.** We registered a real OAuth app with no scopes and signed a real account in through it.
+
+- **The agent did:** registered the app (exact redirect URI, wildcard matching off, device flow on); ran the device flow with only the public client ID, so no client secret was ever created; authorized the public-data-only grant; called `GET /user` without displaying the token; refreshed the token; and revoked the grant, confirming a 401.
+- **A person had to:** sign in to GitHub in the browser.
+- **What we saw:**
+  - There was no review or wait: the app worked as soon as it was registered.
+  - "Expire user access tokens" is on by default: 8-hour access tokens plus a refresh token of about 6 months.
+  - Each refresh immediately invalidated the previous access token. Reusing an old refresh token failed with a misleading `incorrect_client_credentials` error.
+  - With no scopes, `GET /user/emails` returned 404, not 403.
+  - The registration form now allows up to 10 redirect URIs, with an opt-in wildcard match.
+  - The consent screen shows trust signals such as "Created less than a day ago".
 
 **Live investigator, 5 December 2026.** Checks run against the production site:
 
@@ -73,12 +85,12 @@ The test suite has 48 tests. They cover library integrity, guide matching, the i
 - Difficulty and effort are estimates everywhere except the Google basic-sign-in path.
 - Whether Composio offers managed auth is not verified for most apps; guides say “Check catalog”.
 - Live checks read public HTML only. JavaScript-rendered, login-gated or bot-blocking docs give thin answers, and a missing finding is not proof the requirement doesn’t exist.
-- Only Google has a field test. Sensitive-scope verification, Slack Marketplace, Microsoft publisher verification and Salesforce security review were not attempted, since each needs real accounts, a submission, or days of waiting.
+- Google and GitHub have field tests. Slack was not field-tested because no Slack workspace was available. Sensitive-scope verification, Slack Marketplace, Microsoft publisher verification and Salesforce security review were not attempted, since each needs real accounts, a submission, or days of waiting.
 
 ## Reaching 100, and what comes next
 
 The library reached 100 guides on 5 December 2026. Each concise guide is a typed data row (`lib/providers.ts`) checked by integrity tests, and every source link is checked by `scripts/verify-sources.ts`. The highest-value next steps:
 
 1. Promote the most-requested concise guides to deep guides with claim-level quotes.
-2. Field-test one provider per pattern: Slack distribution, GitHub App, Microsoft multitenant, and an API-key-only provider.
+2. Field-test one provider per remaining pattern: Slack distribution, GitHub App, Microsoft multitenant, and an API-key-only provider.
 3. Let a live result be promoted into a reviewed library guide.

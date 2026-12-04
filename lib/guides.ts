@@ -68,13 +68,31 @@ const anchorGuides: Guide[] = [
   {
     slug:"github", tier:"anchor", category:"Developer", authType:"OAuth 2.0 or GitHub App", name:"GitHub", domain:"github.com/settings/developers", hosts:["github.com"], aliases:["git hub"], accent:"#111827", initials:"GH", difficulty:"Low", effort:"20–45 minutes", wait:"Usually none; org approval varies", managed:true,
     decision:"Managed auth is the fastest path. Use your own OAuth app for branding and dedicated client identity; consider a GitHub App for finer repository permissions.",
-    summary:"A basic OAuth app can be registered quickly, but organization access restrictions and SAML sessions create customer-specific blockers.",
+    summary:"A basic OAuth app can be registered quickly — we did it and signed in end to end with no review — but organization access restrictions and SAML sessions create customer-specific blockers.",
     scopeNote:"Classic OAuth scopes can be broad. GitHub Apps provide a different, finer-grained permission and installation model.",
-    paths:[{label:"OAuth app",when:"User-level authorization is appropriate",steps:[h("Register an OAuth app"),a("Set the homepage and callback URL"),a("Select the narrowest OAuth scopes"),h("Create a Composio custom auth config"),a("Test personal and organization access")]},{label:"Enterprise organizations",when:"Target customers enforce app restrictions or SAML",steps:[a("Document the organization-owner approval step"),a("Test with an active SAML session"),a("Explain the public-only fallback before approval"),h("Send the owner an admin-ready permissions summary")]}],
+    fieldTest:{
+      date:"2026-12-05",
+      goal:"Register a real GitHub OAuth app, sign a real account in through it, call the API, refresh the token and revoke it — using the smallest possible access (no scopes, public data only).",
+      outcome:"Worked. Registration took a few minutes, there was no review or approval step, and the device-flow sign-in, API call, token refresh and revocation all worked — with a few surprises worth knowing (below).",
+      agentDid:["Registered the OAuth app (name, homepage, one exact redirect URI, wildcard matching left off, device flow on)","Started the device flow using only the public client ID — no client secret was ever created","Entered the one-time device code and authorized the app for public data only","Exchanged the device code for a token and called GET /user, never displaying the token","Refreshed the token, checked the old one stopped working, then revoked the grant and confirmed the token returned 401"],
+      humanDid:["Signed in to GitHub in the browser — an agent should never type that password"],
+      observations:[
+        {kind:"worked",text:"No review, verification or waiting: the app worked the moment it was registered, and the consent screen said “Public data only” for an app with no scopes."},
+        {kind:"worked",text:"The device flow needs only the client ID, so an agent or CLI can sign users in without ever holding a client secret. GitHub does not create a secret until you ask for one."},
+        {kind:"nuance",text:"“Expire user access tokens” was on by default. Tokens lasted 8 hours and came with a refresh token valid for about 6 months — so store and use refresh tokens from day one."},
+        {kind:"nuance",text:"Each refresh immediately invalidated the previous access token (it returned 401), and reusing an old refresh token failed with a misleading “incorrect_client_credentials” error."},
+        {kind:"nuance",text:"With no scopes, a private endpoint (GET /user/emails) returned 404, not 403. A missing scope can look like “not found”."},
+        {kind:"nuance",text:"The form now accepts up to 10 redirect URIs, with an opt-in wildcard match that sends tokens to every subdomain and path — leave it off unless you control all of them."},
+        {kind:"nuance",text:"The consent screen shows trust signals to users: “Not owned or operated by GitHub”, “Created less than a day ago”, “Fewer than 10 GitHub users”. A brand-new app looks unfamiliar; a logo and clear description help."}
+      ]
+    },
+    paths:[{label:"OAuth app",when:"User-level authorization is appropriate",steps:[h("Register an OAuth app (leave wildcard redirect matching off)"),a("Set the homepage and exact callback URL"),a("Select the narrowest OAuth scopes"),a("Keep token expiry on and store refresh tokens; each refresh replaces the old access token"),h("Create a Composio custom auth config"),a("Test personal and organization access")]},{label:"Enterprise organizations",when:"Target customers enforce app restrictions or SAML",steps:[a("Document the organization-owner approval step"),a("Test with an active SAML session"),a("Explain the public-only fallback before approval"),h("Send the owner an admin-ready permissions summary")]}],
     blockers:[{title:"Organization restriction",detail:"An OAuth app may access only public organization resources until an owner approves it.",action:"Expose the owner-approval request as a launch dependency."},{title:"SAML session",detail:"Users in SAML-protected organizations may need an active SAML session during authorization.",action:"Include re-authorization troubleshooting in support guidance."}],
     evidence:[
       {claim:"Organization members can request owner approval for an OAuth app.",source:"GitHub Docs",url:"https://docs.github.com/en/account-and-profile/how-tos/organization-membership/requesting-organization-approval-for-oauth-apps",status:"verified"},
       {claim:"OAuth app access restrictions can limit an unapproved app to public organization resources.",source:"GitHub Docs",url:"https://docs.github.com/en/apps/oauth-apps/using-oauth-apps/authorizing-oauth-apps",status:"verified"},
+      {claim:"A new OAuth app with no scopes worked immediately — registration, consent (“Public data only”) and API access — with no review step.",source:"AuthPilot field test, 5 Dec 2026",status:"tested"},
+      {claim:"With token expiry on (the default), access tokens lasted 8 hours with a refresh token of about 6 months; refreshing invalidated the previous access token.",source:"AuthPilot field test, 5 Dec 2026",status:"tested"},
       {claim:"The setup effort is an AuthPilot estimate based on the documented registration flow.",source:"AuthPilot estimate",status:"estimated"}
     ]
   },
