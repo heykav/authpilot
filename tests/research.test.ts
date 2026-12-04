@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findGuide, liveExamples } from "../lib/guides.ts";
-import { investigate, normalizeTarget, validateAi, findStatedWait, ResearchError, type Page } from "../lib/research.ts";
+import { investigate, normalizeTarget, validateAi, findStatedWait, findNuances, proseSentence, htmlToText, displayName, ResearchError, type Page } from "../lib/research.ts";
 
 const html = (title: string, body: string) => `<html><head><title>${title}</title></head><body>${body}</body></html>`;
 const site = (pages: Record<string, string>) => async (url: string) => {
@@ -95,4 +95,81 @@ test("live example chips use explicit canonical sites, never a guessed .com", ()
 test("findStatedWait needs both a review topic and a duration in one sentence", () => {
   assert.equal(findStatedWait([page("Setup takes 3 days of coding. Reviews are manual.")]), null);
   assert.match(findStatedWait([page("We review every submission. Approval usually takes 2 weeks.")])!.quote, /2 weeks/);
+});
+
+test("trace records what the agent looked for and where it found it", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<a href="/developers/oauth">OAuth</a>`),
+    "acme.com/developers/oauth": html("Acme OAuth", "<p>Register an app to get a client ID and client secret. Request only the scopes you need. Use PKCE with the authorization code flow. Refresh tokens are issued on first consent. Workspace admins can restrict which apps members install.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  const step = (s: string) => r.trace.find((t) => t.step.startsWith(s));
+  assert.equal(step("Find the developer")?.url, "https://acme.com/developers/oauth");
+  assert.equal(step("Find how apps sign in")?.found, true);
+  assert.equal(step("Find how to register")?.found, true);
+  assert.equal(step("Find a published review time")?.found, false);
+  assert.equal(r.trace.some((t) => t.step.startsWith("Cross-check")), false, "no AI step claimed without AI");
+  const topics = r.nuances.map((n) => n.topic);
+  for (const t of ["Scopes", "PKCE", "Refresh tokens", "Admin approval"]) assert.ok(topics.includes(t), t);
+  assert.ok(r.nuances.every((n) => n.url === "https://acme.com/developers/oauth"));
+  assert.equal(r.nuances.find((n) => n.topic === "Admin approval")?.blocker, true);
+  assert.match(r.next.join(" "), /PKCE/);
+  assert.match(r.youDo.join(" "), /admin/);
+});
+
+test("nuance quotes are verbatim sentences from the page", async () => {
+  const text = "Our API is great. Access tokens expire after 1 hour and must be refreshed. Contact sales.";
+  const n = findNuances([{ url: "https://x.io/docs", title: "Docs", text }]);
+  assert.equal(n.length, 1);
+  assert.equal(n[0].topic, "Token lifetime");
+  assert.ok(text.includes(n[0].quote), "quote is copied from the page");
+});
+
+test("second pass tries developer-docs locations when the home page has nothing", async () => {
+  const fetcher = site({
+    "quiet.io/": html("Quiet", `<p>We make quiet things.</p><a href="/docs/changelog">Docs</a>`),
+    "developers.quiet.io/": html("Quiet developers", `<a href="https://developers.quiet.io/oauth">Sign-in guide</a>`),
+    "developers.quiet.io/oauth": html("OAuth", "<p>Quiet supports OAuth 2.0. Create an app to get a client id.</p>"),
+  });
+  const r = await investigate("https://quiet.io", { fetcher, ai: null });
+  assert.notEqual(r.difficulty.value, "Unknown");
+  assert.ok(r.sources.some((s) => s.url === "https://developers.quiet.io/oauth"));
+  assert.ok(r.agentDid.some((s) => /first pass/.test(s)));
+});
+
+test("the first pass follows a docs page to its OAuth page", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<a href="/docs">Docs</a>`),
+    "acme.com/docs": html("Docs", `<a href="/docs/auth/oauth">Authentication</a>`),
+    "acme.com/docs/auth/oauth": html("OAuth", "<p>Acme supports OAuth 2.0. Create an app to get a client id.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.ok(r.sources.some((s) => s.url === "https://acme.com/docs/auth/oauth"));
+});
+
+test("quotes come from prose, not menus, and site chrome is ignored", () => {
+  const text = htmlToText(`<nav>Docs API Reference Changelog Scopes Pricing Log In</nav><!-- DesktopMenu) -->
+    <main><h2>Scopes</h2><p>Request only the scopes your app needs; users see each one on the consent screen.</p>
+    <p>Don&#x27;t store tokens in the browser.</p></main><footer>Marketplace Partners Careers</footer>`);
+  assert.doesNotMatch(text, /DesktopMenu|Changelog|Careers/);
+  assert.match(text, /Don't store tokens/);
+  const n = findNuances([{ url: "https://x.io/docs", title: "Docs", text }]);
+  assert.equal(n.find((x) => x.topic === "Scopes")?.quote, "Request only the scopes your app needs; users see each one on the consent screen.");
+  assert.equal(proseSentence("Docs API Reference Changelog Scopes Pricing Log In Sign Up Today.", 30), null, "menu text rejected");
+});
+
+test("a vendor's own compliance badge or a passing Marketplace mention is not a blocker", async () => {
+  const fetcher = site({ "acme.com/": html("Acme", "<p>Acme supports OAuth 2.0. Create an app to get a client id. Acme is SOC 2 Type II compliant. Browse the Marketplace for templates.</p>") });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.equal(r.difficulty.value, "Easy");
+  assert.equal(r.nuances.some((x) => x.blocker), false);
+});
+
+test("display names come from the product, not marketing titles", () => {
+  assert.equal(displayName("Form Builder with AI Automation | Typeform", "www.typeform.com"), "Typeform");
+  assert.equal(displayName("Form Builder with AI Automation", "www.typeform.com"), "Typeform");
+  assert.equal(displayName("Free scheduling software", "calendly.com"), "Calendly");
+  assert.equal(displayName("Eventbrite - Discover the Best Local Events", "www.eventbrite.com"), "Eventbrite");
+  assert.equal(displayName("Acme | Platform", "acme.com"), "Acme");
+  assert.equal(displayName("Docs", "developers.webflow.com"), "Webflow");
 });

@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, CircleAlert, Link2, LoaderCircle, Search } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, FileText, Link2, LoaderCircle, Search } from "lucide-react";
 import { knownGuidePath, liveExamples } from "@/lib/guides";
 import { shouldGate } from "@/lib/gate";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
 import type { Report } from "@/lib/research";
+import { reportToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
 import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
@@ -20,7 +21,7 @@ export default function AuthPilot() {
   const [running, setRunning] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [copied, setCopied] = useState<"done" | "md" | "failed" | null>(null);
   const [showSignIn, setShowSignIn] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -88,6 +89,10 @@ export default function AuthPilot() {
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(location.href); setCopied("done"); } catch { setCopied("failed"); }
   };
+  const copyMd = async () => {
+    if (!report) return;
+    try { await navigator.clipboard.writeText(reportToMarkdown(report)); setCopied("md"); } catch { setCopied("failed"); }
+  };
   const signOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     setSession((s) => (s ? { ...s, authenticated: false, email: null } : s));
@@ -143,13 +148,25 @@ export default function AuthPilot() {
             <>
               <ProviderLibrary />
 
+              <section aria-labelledby="how-title">
+                <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour or six weeks</p></div>
+                <ol className="flow">
+                  <li><span>1</span><b>Provider OAuth app</b><small>Registered once with the provider: client ID and secret, consent screen, scopes. Some providers review it before strangers can use it.</small></li>
+                  <li><span>2</span><b>Your integration</b><small>The auth config your agent uses. It points at Composio’s managed app, or at your own app when you need your brand, scopes or quota.</small></li>
+                  <li><span>3</span><b>Each user’s connection</b><small>Every end user approves access once and gets their own tokens. Admins at the user’s company may need to approve first.</small></li>
+                </ol>
+              </section>
+
               <section aria-labelledby="what-title">
-                <div className="section-title"><h2 id="what-title">What you get</h2></div>
-                <div className="card-grid three">
+                <div className="section-title"><h2 id="what-title">What every guide tells you</h2></div>
+                <div className="card-grid four">
                   <div className="card info"><b>How hard it is</b><small>Difficulty, your hands-on time, and any approval wait — kept separate.</small></div>
-                  <div className="card info"><b>Who does what</b><small>Which steps your agent can prepare and where a person has to take over.</small></div>
-                  <div className="card info"><b>Where it comes from</b><small>Official pages we read, with estimates and unknowns clearly labelled.</small></div>
+                  <div className="card info"><b>Who does what</b><small>Which steps an agent can do and where a person has to take over.</small></div>
+                  <div className="card info"><b>What can block you</b><small>Admin approval, review, security assessments — quoted from the docs where we found them.</small></div>
+                  <div className="card info"><b>How sure we are</b><small>Every claim is labelled: tested by us, from an official source, or our estimate.</small></div>
                 </div>
+                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain links to API/text routes, not pages */}
+                <p className="muted for-agents">For agents: <a href="/llms.txt">/llms.txt</a> · <a href="/api/guides">/api/guides</a> (JSON) · each guide as Markdown at <code>/api/guides/&lt;app&gt;/markdown</code>.</p>
               </section>
             </>
           )}
@@ -174,7 +191,10 @@ export default function AuthPilot() {
             <section className="result" aria-label="Your result">
               <div className="result-bar">
                 <button className="ghost" onClick={reset}>← Check another app</button>
+                <div className="nav-actions">
+                <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy as Markdown</>}</button>
                 <button className="ghost accent" onClick={copyLink}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+                </div>
               </div>
               {copied === "failed" && <p className="muted" role="status">Couldn’t copy automatically — copy the address from your browser’s address bar.</p>}
               <div className="card result-card"><ReportView ref={headingRef} report={report} /></div>

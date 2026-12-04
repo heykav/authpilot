@@ -18,8 +18,14 @@ export type Report = {
   agentDid: string[];
   youDo: string[];
   sources: Source[];
+  /** Each thing the agent looked for, in order, and where it found it. */
+  trace: TraceStep[];
+  /** Requirements and nuances quoted verbatim from the pages read. */
+  nuances: Nuance[];
   aiChecked: boolean;
 };
+export type TraceStep = { step: string; found: boolean; url?: string };
+export type Nuance = { topic: string; quote: string; url: string; blocker: boolean };
 
 export class ResearchError extends Error {}
 
@@ -68,9 +74,13 @@ export function normalizeTarget(input: string): { url: URL; guessedFromName: boo
 
 /* ---------- fetching and reading pages ---------- */
 
-const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+const decode = (s: string) =>
+  s.replace(/&#x([0-9a-f]{1,6});/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d{1,7});/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+/** Page text without code, comments or site chrome (nav, header, footer), so quotes come from the content itself. */
 export const htmlToText = (html: string) =>
-  decode(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  decode(html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|nav|header|footer|template)\b[\s\S]*?<\/\1>/gi, " ").replace(/<\/(p|li|h[1-6]|div|tr|dt|dd)>/gi, ". ").replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ").replace(/(\.\s*){2,}/g, ". ").replace(/([!?:])\s*\.\s/g, "$1 ").trim();
 
 async function readPage(fetcher: Fetcher, url: string, timeoutMs: number): Promise<{ page: Page; html: string } | null> {
   try {
@@ -115,10 +125,61 @@ const patterns = {
   oauth: /oauth\s*2?(\.0)?|openid connect|authorization code (flow|grant)|authorize url|redirect ur[il]/i,
   apiKey: /api[ _-]?keys?\b|personal access tokens?|bearer token/i,
   register: /(create|register|set up|build)\s+(an?\s+|your\s+)?(new\s+)?(oauth\s+)?(app|application|integration|oauth client)|client[ _-]?(id|secret)/i,
-  review: /app review|app verification|verif(y|ied|ication) (your|the) (app|integration)|submit (your |the )?(app|integration|application) (for|to) (review|approval)|marketplace|partner program|approval process|review process|pending (review|approval)/i,
-  heavy: /security assessment|security review|penetration test|pen test|soc ?2|restricted scopes?|annual (audit|assessment)/i,
+  review: /app review|app verification|verif(y|ied|ication) (your|the) (app|integration)|submit (your |the )?(app|integration|application) (for|to) (review|approval)|(submit|list|publish)[^.]{0,40}\b(marketplace|app (directory|store))|marketplace (review|listing|approval|submission)|partner program|approval process|review process|pending (review|approval)/i,
+  // Vendor compliance badges ("we are SOC 2 compliant") are deliberately not treated as requirements on the developer.
+  heavy: /security assessment|security review|penetration test|pen test|restricted scopes?|annual (audit|assessment)/i,
 };
 export const has = (kind: keyof typeof patterns, pages: Page[]) => pages.some((p) => patterns[kind].test(p.text));
+const firstPage = (re: RegExp, pages: Page[]) => pages.find((p) => re.test(p.text));
+
+const nuancePatterns: { topic: string; re: RegExp; blocker: boolean }[] = [
+  { topic: "Provider review", re: patterns.review, blocker: true },
+  { topic: "Security assessment", re: patterns.heavy, blocker: true },
+  { topic: "Admin approval", re: /admin(istrator)?s? (consent|approval|must approve|can (restrict|approve|block))|workspace (admin|owner)s?|organi[sz]ation (owner|admin)s?/i, blocker: true },
+  { topic: "Partner program", re: /partner program|become a partner|partner application|technology partner/i, blocker: true },
+  { topic: "Scopes", re: /\bscopes?\b/i, blocker: false },
+  { topic: "Redirect URL rules", re: /redirect[_ ]ur[il]s?[^.]{0,80}\b(must|exactly|match|https)\b|callback url[^.]{0,80}\b(must|exactly|match)\b/i, blocker: false },
+  { topic: "PKCE", re: /\bPKCE\b|proof key for code exchange/i, blocker: false },
+  { topic: "Refresh tokens", re: /refresh[_ ]tokens?/i, blocker: false },
+  { topic: "Token lifetime", re: /tokens?[^.]{0,40}\b(expire|expires|expiry|valid for|lifetime)\b/i, blocker: false },
+  { topic: "Rate limits", re: /rate[ -]limit/i, blocker: false },
+  { topic: "Sandbox or test mode", re: /\bsandbox\b|test mode|development mode|demo environment|developer (account|edition)/i, blocker: false },
+];
+
+/** The sentence containing `index`, bounded by . ! ? — or null if it reads like navigation rather than prose. */
+export function proseSentence(text: string, index: number): string | null {
+  const before = text.slice(Math.max(0, index - 300), index);
+  const cut = Math.max(before.lastIndexOf(". "), before.lastIndexOf("! "), before.lastIndexOf("? "));
+  const start = cut === -1 ? Math.max(0, index - 300) : index - before.length + cut + 2;
+  const after = text.slice(index, index + 300);
+  const end = after.search(/[.!?](\s|$)/);
+  if (end === -1) return null;
+  const sentence = text.slice(start, index + end + 1).trim();
+  const words = sentence.split(/\s+/);
+  if (sentence.length < 30 || sentence.length > 280 || words.length < 6) return null;
+  // Menus and footers are runs of Capitalised Link Labels; real sentences are mostly lower-case words.
+  const capitalised = words.filter((w) => /^[A-Z]/.test(w)).length;
+  if (capitalised / words.length > 0.45) return null;
+  if (!/\b(is|are|be|must|can|will|need|needs|should|requires?|use|uses|have|has|get|create|request|include|expires?|allow|allows|support|supports|select|set)\b/i.test(sentence)) return null;
+  return sentence;
+}
+
+/** One verbatim prose sentence per topic, from the first page that has one. Nothing is paraphrased. */
+export function findNuances(pages: Page[], limit = 8): Nuance[] {
+  const out: Nuance[] = [];
+  for (const n of nuancePatterns) {
+    found: for (const page of pages) {
+      for (const m of page.text.matchAll(new RegExp(n.re.source, n.re.flags.includes("g") ? n.re.flags : `${n.re.flags}g`))) {
+        const quote = proseSentence(page.text, m.index ?? 0);
+        if (!quote || out.some((o) => o.quote === quote)) continue;
+        out.push({ topic: n.topic, quote, url: page.url, blocker: n.blocker });
+        break found;
+      }
+    }
+    if (out.length >= limit) break;
+  }
+  return out;
+}
 
 const sentenceAround = (text: string, index: number) => {
   const start = Math.max(text.lastIndexOf(". ", index) + 2, index - 220, 0);
@@ -211,9 +272,14 @@ function evidenceForAi(pages: Page[]) {
 
 /* ---------- report assembly ---------- */
 
-const displayName = (title: string, host: string) => {
-  const head = title.split(/\s[|–—·-]\s/)[0].trim();
-  return head && head.length <= 40 ? head : rootHost(host);
+const dedupe = (pages: Page[]) => pages.filter((p, i, all) => all.findIndex((q) => q.url === p.url) === i);
+
+/** The product's name: a title segment that contains the domain's own label ("Eventbrite"), else the label itself ("Typeform"). */
+export const displayName = (title: string, host: string) => {
+  const label = rootHost(host).split(".").slice(-2, -1)[0] || rootHost(host);
+  const segment = title.split(/\s[|–—·:-]\s/).map((x) => x.trim()).find((x) => x.toLowerCase().replace(/[^a-z0-9]/g, "").includes(label.toLowerCase().replace(/[^a-z0-9]/g, "")));
+  if (segment && segment.length <= 30) return segment;
+  return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
 export async function investigate(input: string, deps: Deps = {}): Promise<Report> {
@@ -233,8 +299,24 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
 
   let links = candidateLinks(home.html, home.page.url, finalHost);
   if (!links.length) links = ["docs", "developers", "developer"].map((p) => `https://${p}.${site}/`).concat([`https://${site}/docs`, `https://${site}/developers`]);
-  const extra = (await Promise.all(links.filter((l) => l !== home.page.url).slice(0, 4).map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null).map((r) => r.page);
-  const pages = [home.page, ...extra.filter((p, i, all) => all.findIndex((q) => q.url === p.url) === i)];
+  const first = (await Promise.all(links.filter((l) => l !== home.page.url).slice(0, 4).map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null);
+  // Follow the most auth-specific links one level deeper (docs home → its OAuth page).
+  const read = new Set([home.page.url, ...first.map((r) => r.page.url)]);
+  const follow = [...new Set(first.flatMap((r) => candidateLinks(r.html, r.page.url, site).slice(0, 3)))].filter((l) => !read.has(l) && /auth/i.test(l)).slice(0, 2);
+  const followed = (await Promise.all(follow.map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null);
+  let pages = dedupe([home.page, ...first.map((r) => r.page), ...followed.map((r) => r.page)]);
+
+  // Second pass: if nothing about sign-in turned up, try the usual developer-docs locations and follow their best auth links.
+  let secondPass = false;
+  if (!has("oauth", pages) && !has("apiKey", pages)) {
+    secondPass = true;
+    const tried = new Set([url.toString(), home.page.url, ...links.slice(0, 4)]);
+    const fallbacks = ["developer", "developers", "docs"].map((p) => `https://${p}.${site}/`).concat([`https://${site}/developers`, `https://${site}/docs`, `https://${site}/api`]).filter((l) => !tried.has(l));
+    const docs = (await Promise.all(fallbacks.slice(0, 5).map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null);
+    const deeper = docs.flatMap((r) => candidateLinks(r.html, r.page.url, site).slice(0, 2)).filter((l) => !tried.has(l)).slice(0, 3);
+    const more = (await Promise.all(deeper.map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null);
+    pages = dedupe([...pages, ...docs.map((r) => r.page), ...more.map((r) => r.page)]);
+  }
 
   // Deterministic facts first — they stay valid even if the AI step is skipped or rejected.
   const oauth = has("oauth", pages);
@@ -278,21 +360,49 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
         ? `${name} mentions both OAuth and API keys, so the right route depends on whether your users connect their own accounts.${review ? " Review or approval rules are mentioned." : ""}`
         : `${name} mentions API keys or access tokens but no OAuth on the pages we read, so you may not need to register an OAuth app at all.`;
 
+  const nuances = findNuances(pages);
+  const topics = new Set(nuances.map((n) => n.topic));
+  const docsPage = pages.find((p) => p !== home.page && /developer|docs?\b|\bapi\b/i.test(new URL(p.url).hostname + new URL(p.url).pathname));
+  const authPage = firstPage(patterns.oauth, pages) ?? firstPage(patterns.apiKey, pages);
+  const regPage = firstPage(patterns.register, pages);
+  const scopePage = nuances.find((n) => n.topic === "Scopes");
+  const reviewPage = firstPage(patterns.review, pages) ?? (aiFacts?.reviewQuote ? pages.find((p) => p.url === aiFacts?.reviewQuote?.url) : undefined);
+  const trace: TraceStep[] = [
+    { step: guessedFromName ? `Guess the website from the name (${rootHost(finalHost)})` : `Open ${rootHost(finalHost)}`, found: true, url: home.page.url },
+    { step: "Find the developer or API docs", found: Boolean(docsPage), url: docsPage?.url },
+    { step: "Find how apps sign in (OAuth or API keys)", found: Boolean(authPage), url: authPage?.url },
+    { step: "Find how to register an app and get credentials", found: Boolean(regPage), url: regPage?.url },
+    { step: "Find the permissions (scopes) to request", found: Boolean(scopePage), url: scopePage?.url },
+    { step: "Find review, approval or marketplace rules", found: Boolean(reviewPage), url: reviewPage?.url },
+    { step: "Find a published review time", found: Boolean(stated), url: stated?.url },
+    ...(deps.ai ? [{ step: "Cross-check with an AI model (only quoted claims kept)", found: Boolean(aiFacts), url: aiFacts?.registrationQuote?.url ?? aiFacts?.reviewQuote?.url }] : []),
+  ];
+
   const host = rootHost(finalHost);
   const agentDid = [
     guessedFromName ? `Guessed the website ${host} from the name you typed` : `Opened ${host}`,
     `Read ${pages.length} public page${pages.length === 1 ? "" : "s"} and looked for OAuth, app setup and review rules`,
+    ...(secondPass ? ["Found nothing on the first pass, so also tried the usual developer-docs addresses"] : []),
+    ...(nuances.length ? [`Quoted ${nuances.length} requirement${nuances.length === 1 ? "" : "s"} word for word from those pages`] : []),
     stated ? "Found a stated review time on a page and quoted it" : "Looked for a published review time and found none",
     deps.ai ? (aiFacts ? "Asked an AI model to double-check; kept only what it quoted from the pages" : "Asked an AI model to double-check; its answer didn’t hold up, so we used the page scan alone") : "Used a plain page scan (the AI double-check isn’t available here)",
   ];
   const youDo = [
-    `Sign in to ${name}’s developer area and create the app (we can’t log in for you)`,
+    `Sign in to ${name}’s developer area and create the app (an agent shouldn’t hold your password)`,
+    "Accept the provider’s developer terms yourself — that’s the account owner’s decision",
     "Choose the smallest set of permissions your agent really needs",
     review ? "Submit the app for review if people outside your own account will connect" : "Test the connection with a real account",
+    ...(topics.has("Admin approval") ? ["Ask a customer admin to approve the app where their organization requires it"] : []),
     "Keep the client secret in your own secret store, not in chat or code",
   ];
   const next = sources.length
-    ? [`Open the first source below and confirm how ${name} creates an app`, "Write down the exact permissions you need before you start", review ? "Find the provider’s review rules before you promise a launch date" : "Run one end-to-end test with a real account"]
+    ? [
+        `Open ${regPage ? "the app-registration page" : "the first source"} below and confirm how ${name} creates an app`,
+        "Write down the exact permissions you need before you start",
+        ...(topics.has("PKCE") ? ["Use the authorization-code flow with PKCE — the docs mention it"] : []),
+        ...(topics.has("Refresh tokens") ? ["Store refresh tokens so connections survive token expiry"] : []),
+        review ? "Read the review rules before you promise a launch date" : "Run one end-to-end test with a real account",
+      ]
     : ["Paste the app’s developer-docs link into the box for a deeper check", "Or search the provider’s docs for “OAuth” or “authentication” yourself"];
 
   return {
@@ -314,6 +424,8 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     agentDid,
     youDo,
     sources,
+    trace,
+    nuances,
     aiChecked: Boolean(aiFacts),
   };
 }

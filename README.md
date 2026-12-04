@@ -1,5 +1,7 @@
 # AuthPilot
 
+**Live:** https://authpilot.krishnaanubhav.com · **Submission note:** [SUBMISSION.md](SUBMISSION.md)
+
 AuthPilot answers one question for a developer building an AI agent: **what will it take to let users connect this app?** Type an app name or paste a website and get a plain-language answer — how hard it is, how much hands-on effort it needs, how long approval might take, what to do next, what AuthPilot already did, and what a human must do — with first-party sources.
 
 ## How it works (one screen, one flow)
@@ -8,9 +10,23 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 2. **Known apps open a ready-made guide.** 50 source-backed provider guides live at shareable URLs (`/guides/<slug>`, e.g. `/guides/microsoft`). Names, aliases and the apps’ own websites (e.g. `github.com`, `acme.my.salesforce.com`) all open the right guide. The home page shows a compact grid, a filter box, category chips and a “View all providers” action; it never renders 50 cards at once.
 3. **Anything else runs a live check** (`POST /api/research`) and the answer appears in the same window.
 
-Guides show difficulty, active effort, external approval wait, branching setup paths with a persistent checklist (each step marked as something an agent can prepare or something a human must do), common blockers, and sources labelled *from official source* or *our estimate*.
+Guides show difficulty, active effort, external approval wait, a “Do you need your own OAuth app?” comparison (Composio-managed vs. bring your own), branching setup paths with a persistent checklist (each step marked as something an agent can prepare or something a human must do), common blockers, and sources labelled *tested*, *from official source*, *official link · not checked* or *our estimate*. Field-tested guides add a **“We tried it”** record: goal, outcome, what the agent did, what a person had to do, and first-hand observations (currently Google, 2026-12-05).
 
-Live answers label every judgement as **found on the page**, **our estimate**, or **not confirmed**.
+Live answers show:
+- **What the agent tried** — each step (open site → find developer docs → find sign-in method → find app registration → find scopes → find review rules → find a published review time → AI cross-check) with ✓/✗ and the exact page where it was found.
+- **Requirements and nuances quoted from the docs** — one verbatim prose sentence per topic (provider review, security assessment, admin approval, partner program, scopes, redirect-URL rules, PKCE, refresh tokens, token lifetime, rate limits, sandbox), blockers flagged. Menu and footer text is stripped before quoting, and sentences that read like navigation are rejected.
+- Difficulty, effort and wait labelled **found on the page**, **our estimate**, or **not confirmed**, plus next steps and what a person must do.
+
+The investigator reads the site, its most auth-specific links, follows the best of those one level deeper (docs home → OAuth page), and — if nothing about sign-in turned up — makes a second pass over the usual `developer.`/`developers.`/`docs.` locations.
+
+Every guide and live result can be copied as **Markdown** (for an issue, a PR, a chat, or an agent’s context).
+
+## For agents
+
+- `GET /llms.txt` — the library, grouped by category, with links to Markdown.
+- `GET /api/guides` — JSON index (difficulty, effort, wait, field-tested flag, links).
+- `GET /api/guides/<slug>` — full guide as JSON; `GET /api/guides/<slug>/markdown` — the same as Markdown.
+- `POST /api/research` with `{"target": "<app name or website>"}` — run a live check.
 
 ## Shareable live results
 
@@ -93,7 +109,9 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 - Bare-name resolution is a `.com` guess.
 - Shared live links rerun the check; they are not snapshots.
 - Per-account history and server-enforced limits are not built.
-- Provider-console login, credential creation, CAPTCHA and approval submission are human steps; AuthPilot never enters secrets or submits provider forms.
+- Provider-console login, accepting provider terms, CAPTCHA and approval submission are human steps. In the Google field test an agent drove the console in the owner’s already-signed-in browser and moved the secret straight into the secret store; a person stayed signed in and accepted Google’s policy.
+- Only Google has been field-tested so far. Other guides are documentation-based.
+- Live quotes are verbatim, but the topic match is keyword-based: a quote can be on-topic yet minor (e.g. a “scope” sentence about an unrelated API parameter).
 
 ## Library tiers
 

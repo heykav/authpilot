@@ -55,7 +55,7 @@ export function ProviderLibrary() {
               </span>
               <b>{g.name}</b>
               <small>{g.summary}</small>
-              <span className="card-foot">{g.tier === "anchor" ? "Deep guide" : g.category} · {g.effort} <ChevronRight aria-hidden="true" /></span>
+              <span className="card-foot">{g.fieldTest ? "Field-tested" : g.tier === "anchor" ? "Deep guide" : g.category} · {g.effort} <ChevronRight aria-hidden="true" /></span>
             </Link>
           ))}
         </div>
@@ -65,7 +65,7 @@ export function ProviderLibrary() {
             <li key={g.slug}>
               <Link href={`/guides/${g.slug}`}>
                 <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
-                <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}</b><small>{g.category} · {g.authType}</small></span>
+                <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}{g.fieldTest && <em>Tested</em>}</b><small>{g.category} · {g.authType}</small></span>
                 <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>
               </Link>
             </li>

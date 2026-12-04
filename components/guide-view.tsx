@@ -1,45 +1,54 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Check, CircleAlert, ExternalLink, Link2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { Bot, Check, CircleAlert, ExternalLink, FileText, FlaskConical, Link2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import type { Guide } from "@/lib/guides";
 import { useProgress } from "@/lib/browser-store";
+import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
 
 const evidenceLabel = { verified: "From official source", unverified: "Official link · not checked", estimated: "Our estimate", tested: "Tested" } as const;
 
 export default function GuideView({ guide }: { guide: Guide }) {
   const [path, setPath] = useState(0);
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [copied, setCopied] = useState<"done" | "md" | "failed" | null>(null);
   const { completed, toggle } = useProgress();
   const steps = guide.paths[path].steps;
   const doneCount = steps.filter((_, i) => completed[`${guide.slug}-${path}-${i}`]).length;
   const verified = guide.evidence.filter((e) => e.status === "verified").length;
+  const tested = guide.evidence.filter((e) => e.status === "tested").length;
   const officialLinks = guide.evidence.filter((e) => e.url).length;
   const concise = guide.tier === "concise";
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(`${location.origin}/guides/${guide.slug}`); setCopied("done"); } catch { setCopied("failed"); }
   };
+  const copyMd = async () => {
+    try { await navigator.clipboard.writeText(guideToMarkdown(guide)); setCopied("md"); } catch { setCopied("failed"); }
+  };
+  const test = guide.fieldTest;
 
   return (
     <div className="guide-page">
       <header className="guide-nav">
         <Link className="ghost" href="/">← All apps</Link>
         <Brand />
-        <button className="ghost accent" onClick={copy}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+        <div className="nav-actions">
+          <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy as Markdown</>}</button>
+          <button className="ghost accent" onClick={copy}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+        </div>
       </header>
-      {copied === "failed" && <p className="muted center" role="status">Couldn’t copy automatically — copy the address from your browser’s address bar.</p>}
+      {copied === "failed" && <p className="muted center" role="status">Couldn’t copy automatically. Copy the address from your browser’s address bar, or open /api/guides/{guide.slug}/markdown.</p>}
 
       <main className="guide-main">
         <section className="guide-hero">
           <span className="app-icon large" style={{ background: guide.accent }} aria-hidden="true">{guide.initials}</span>
           <div>
-            <span className="kicker">{concise ? "Concise guide" : "Deep guide"} · {guide.category}</span>
+            <span className="kicker">{concise ? "Concise guide" : "Deep guide"} · {guide.category}{test && <> · <span className="tested-pill"><FlaskConical aria-hidden="true" /> Field-tested {test.date}</span></>}</span>
             <h1>{guide.name} OAuth</h1>
             <p>{guide.summary}</p>
           </div>
-          <div className="badge"><ShieldCheck aria-hidden="true" />{concise ? <><b>{officialLinks} official {officialLinks === 1 ? "source" : "sources"}</b><small>{verified ? "checked live" : "linked, not machine-checked"}</small></> : <><b>{verified} of {guide.evidence.length}</b><small>claims from official sources</small></>}</div>
+          <div className="badge"><ShieldCheck aria-hidden="true" />{concise ? <><b>{officialLinks} official {officialLinks === 1 ? "source" : "sources"}</b><small>{verified ? "checked live" : "linked, not machine-checked"}</small></> : <><b>{verified + tested} of {guide.evidence.length}</b><small>{tested ? "claims tested by us or from official sources" : "claims from official sources"}</small></>}</div>
         </section>
 
         <dl className="stats four">
@@ -51,6 +60,45 @@ export default function GuideView({ guide }: { guide: Guide }) {
         </dl>
 
         <section className="callout"><Sparkles aria-hidden="true" /><div><small>Recommended start</small><b>{guide.decision}</b></div></section>
+
+        <section aria-labelledby="g-own">
+          <h2 id="g-own">Do you need your own {guide.name} OAuth app?</h2>
+          <p className="muted">Three pieces connect: the <b>provider OAuth app</b> (client ID, secret, consent screen, any review) → <b>your integration</b> (the auth config that uses it) → <b>each user’s connection</b> (their consent and tokens). You only register an app if you can’t borrow one.</p>
+          <div className="own-grid">
+            <div className={`own-card${guide.managed ? " pick" : ""}`}>
+              <small>{guide.managed ? "Listed as available" : `Check Composio’s catalog for ${guide.name}`}</small>
+              <b>Use Composio-managed auth</b>
+              <p>Composio’s own OAuth app handles the provider side, so there is nothing to register or get reviewed. Users see Composio’s app on the consent screen. Best for prototypes and standard scopes.</p>
+            </div>
+            <div className="own-card">
+              <small>This guide</small>
+              <b>Bring your own OAuth app</b>
+              <p>You register an app with {guide.name}: users see your brand, you control scopes and quota, and you own any review. Then add its client ID and secret to a custom auth config.</p>
+            </div>
+          </div>
+        </section>
+
+        {test && (
+          <section aria-labelledby="g-test" className="panel field-test">
+            <h2 id="g-test"><FlaskConical aria-hidden="true" /> We tried it · {test.date}</h2>
+            <p><b>Goal:</b> {test.goal}</p>
+            <p className="outcome"><b>Outcome:</b> {test.outcome}</p>
+            <div className="columns two">
+              <div>
+                <h3 className="kicker"><Bot aria-hidden="true" /> The agent did</h3>
+                <ul className="ticks">{test.agentDid.map((s) => <li key={s}><Check aria-hidden="true" />{s}</li>)}</ul>
+              </div>
+              <div>
+                <h3 className="kicker"><UserRound aria-hidden="true" /> A person had to</h3>
+                <ul className="ticks human">{test.humanDid.map((s) => <li key={s}><UserRound aria-hidden="true" />{s}</li>)}</ul>
+              </div>
+            </div>
+            <h3 className="kicker">What we saw</h3>
+            <ul className="observations">
+              {test.observations.map((o) => <li key={o.text} className={o.kind}><span className={`tag obs-${o.kind}`}>{o.kind === "worked" ? "Worked" : o.kind === "blocker" ? "Blocker" : "Nuance"}</span><p>{o.text}</p></li>)}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="g-path">
           <h2 id="g-path">Pick your situation</h2>
@@ -90,7 +138,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
 
         <section aria-labelledby="g-src" className="panel">
           <h2 id="g-src">Sources and how sure we are</h2>
-          <p className="muted">{concise ? `${officialLinks} official ${officialLinks === 1 ? "link" : "links"}. ${verified ? "Pages marked “From official source” were fetched live and discuss authorization." : "These pages were not machine-checked, so treat the steps as a starting point and confirm them in the docs."} Effort and difficulty are our estimates; no approval timeline is claimed.` : `${verified} of ${guide.evidence.length} claims come straight from the provider’s own pages. The rest are our estimates and are labelled.`}</p>
+          <p className="muted">{concise ? `${officialLinks} official ${officialLinks === 1 ? "link" : "links"}. ${verified ? "Pages marked “From official source” were fetched live and discuss authorization." : "These pages were not machine-checked, so treat the steps as a starting point and confirm them in the docs."} Effort and difficulty are our estimates; no approval timeline is claimed.` : `${tested ? `${tested} ${tested === 1 ? "claim was" : "claims were"} tested by us first-hand; ` : ""}${verified} of ${guide.evidence.length} come straight from the provider’s own pages. The rest are our estimates and are labelled.`}</p>
           <ul className="evidence">
             {guide.evidence.map((e) => (
               <li key={e.claim}>

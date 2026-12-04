@@ -1,0 +1,78 @@
+# AuthPilot — APM Integrations take-home
+
+**Live:** https://authpilot.krishnaanubhav.com · **Code:** https://github.com/heykav/authpilot
+
+A developer building an AI agent types an app’s name or website and learns what it will take to get a provider OAuth app ready. The answer covers how hard it is, their hands-on effort, any approval wait, the blockers, which steps an agent can do and where a person takes over, and how sure we are about each claim.
+
+## Try it in two minutes
+
+1. **A field-tested guide:** [/guides/google](https://authpilot.krishnaanubhav.com/guides/google). Scroll to “We tried it”.
+2. **A deep, sourced guide:** [/guides/microsoft](https://authpilot.krishnaanubhav.com/guides/microsoft) (admin consent, publisher verification) or [/guides/salesforce](https://authpilot.krishnaanubhav.com/guides/salesforce) (Spring ’26 connected-app restriction, security review).
+3. **A live check of an app outside the library:** click **Calendly**, **Webflow** or **Eventbrite** on the home page, or type any app. Read “What the agent tried” and “Requirements and nuances · quoted from the docs”.
+4. **Share it:** “Copy shareable link” or “Copy as Markdown” on any guide or result.
+5. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `/api/guides/<app>/markdown`.
+
+## How it maps to the brief
+
+| The brief asks | AuthPilot |
+|---|---|
+| Look up an app, get a guide you can use and share | 50 guides at stable URLs; a copyable link and Markdown on every guide and live result |
+| Library of ready-to-use guides (goal 100; a few varied apps) | 50 across 10 categories: 6 deep guides with several setup paths, 44 concise guides |
+| Submit any name or website; an agent investigates in real time | `POST /api/research`. It reads the site and its docs, follows auth links, runs a second pass if needed, and quotes requirements word for word. An AI cross-check is kept only when it quotes the pages exactly |
+| How easy or hard; time, effort, approval wait | Kept separate on every guide and result. A wait is shown only when a source states one, or when we observed it ourselves |
+| Requirements and nuances | Deep guides: blockers per path. Live results: verbatim sentences on review, admin approval, scopes, PKCE, tokens, rate limits, sandbox and more |
+| What an agent can do vs. where a person takes over | Every step is marked “agent can prepare” or “you do this”; the field test lists both |
+| Agents attempt as much of the setup as practical | Google: an agent created the project, consent screen and OAuth client, published, and tested sign-in (below) |
+| Be clear about tested / sourced / uncertain | Every claim is labelled *Tested*, *From official source*, *Official link · not checked* or *Our estimate*; live results use *Found on the page*, *Our estimate* or *Not confirmed* |
+| Understand provider OAuth app vs. integration vs. user connection | A “How OAuth apps fit together” section on the home page, and a “Do you need your own OAuth app?” section on each guide |
+
+## What was tested first-hand
+
+**Google OAuth app, 5 December 2026.** We set up AuthPilot’s own “Sign in with Google” (scopes `openid email profile`), going from an empty Cloud project to production sign-in.
+
+- **The agent did:** created the project and the Auth Platform configuration; completed Branding (home page, privacy, terms, authorized domain); created the Web client with an exact redirect URI; moved the client ID and secret straight into Cloudflare secrets without displaying them; published; and ran sign-in → consent → sign-out on the live site.
+- **A person had to:** be signed in to the owning Google account, and accept the Google API Services User Data Policy.
+- **What we saw:**
+  - Basic scopes needed no verification, and publishing was immediate.
+  - “Publish” stayed unavailable until Branding was complete, so privacy and terms pages must exist first.
+  - Until brand verification, the sign-in screen shows the domain, not the app name.
+  - Branding is per project, so a second product in the same project would change another product’s sign-in screen.
+  - The client secret is shown once.
+  - The new redirect URI worked within about 10 minutes, though the console warns it can take hours.
+
+**Live investigator, 5 December 2026.** Checks run against the production site:
+
+| App | Result |
+|---|---|
+| Calendly | Found the exact “creating an OAuth app” page; quoted scopes, PKCE and the sandbox/production choice; AI cross-check confirmed |
+| Webflow | Found the docs and auth reference; quoted scope and refresh-token guidance; AI-confirmed |
+| Eventbrite | Found the API docs; AI-confirmed |
+| Slack | AI-confirmed registration |
+| Typeform, Dropbox (homepage only) | “Not confirmed”: their public HTML gave nothing usable, so the investigator says so rather than guessing |
+
+**Bugs found and fixed while testing:**
+- The Workers AI model had been retired by Cloudflare in May 2026, so every AI cross-check silently fell back to the page scan. We switched to `llama-3.3-70b-instruct-fp8-fast` and wrote a clearer prompt.
+- Early nuance quotes picked up menu text, treated a vendor’s own “SOC 2” badge as a security-assessment requirement, and treated a passing “Marketplace” mention as review. Fixed, with regression tests.
+
+The test suite has 35 tests. They cover library integrity, guide matching, the investigator (with injected fetch, no network), AI validation, quote quality, the Markdown export, the sign-in gate, and sign-in session security.
+
+## What the sources support
+
+- **Deep guides:** Microsoft and Salesforce claims were read on the live official pages (Microsoft Learn; Salesforce developer docs). Google, Slack, GitHub and Notion cite official pages per claim; two Google claims are first-hand tested.
+- **Concise guides:** each links first-party documentation. Steps and difficulty are AuthPilot’s reading of those docs, labelled as such. Most of those links were not machine-checked, because the sandbox blocked bulk fetching, and the guides say so.
+- **No approval duration is ever invented.** Only Google’s published estimates, quoted per claim, appear.
+
+## What remains uncertain
+
+- Difficulty and effort are estimates everywhere except the Google basic-sign-in path.
+- Whether Composio offers managed auth is not verified for most apps; guides say “Check catalog”.
+- Live checks read public HTML only. JavaScript-rendered, login-gated or bot-blocking docs give thin answers, and a missing finding is not proof the requirement doesn’t exist.
+- Only Google has a field test. Sensitive-scope verification, Slack Marketplace, Microsoft publisher verification and Salesforce security review were not attempted, since each needs real accounts, a submission, or days of waiting.
+
+## Getting to 100
+
+The concise-guide format is a typed data row (`lib/providers.ts`) checked by integrity tests, so adding apps is quick. The highest-value next steps:
+
+1. Machine-check every concise source.
+2. Field-test one provider per pattern: Slack distribution, GitHub App, Microsoft multitenant, and an API-key-only provider.
+3. Let a live result be promoted into a reviewed library guide.

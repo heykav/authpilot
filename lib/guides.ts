@@ -9,16 +9,34 @@ const h = (text: string): Step => ({ text, human: true });
 
 const anchorGuides: Guide[] = [
   {
-    slug:"google", tier:"anchor", category:"Productivity", authType:"OAuth 2.0", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"High", effort:"1–3 hours", wait:"2 days–6+ weeks", managed:true,
+    slug:"google", tier:"anchor", category:"Productivity", authType:"OAuth 2.0", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"High", effort:"15 min (basic sign-in, tested) to 3 hours", wait:"None for basic sign-in (tested); 2 days to 6+ weeks with sensitive or restricted scopes", managed:true,
     decision:"Start managed unless you need your own brand, dedicated quota, or scopes outside Composio’s defaults.",
-    summary:"Google is straightforward for basic identity scopes, but the path branches sharply once an app requests sensitive or restricted user data.",
+    summary:"Google is straightforward for basic identity scopes — we did it end to end in about 15 minutes — but the path branches sharply once an app requests sensitive or restricted user data.",
     scopeNote:"The scope set is the decision point: non-sensitive can avoid scope verification; sensitive adds review; restricted can add an annual security assessment.",
+    fieldTest:{
+      date:"2026-12-05",
+      goal:"Ship real “Sign in with Google” (openid, email, profile) for AuthPilot itself, from an empty Google Cloud project to a working production sign-in.",
+      outcome:"Worked. Production sign-in, consent and sign-out all succeeded on the first try. No Google review was needed for these basic scopes; total console time was roughly 15 minutes.",
+      agentDid:["Created the Google Cloud project and the Google Auth Platform configuration (app name, support email, External audience, contact email)","Filled in Branding: home page, privacy policy and terms links, authorized domain","Created the Web application OAuth client with one exact redirect URI","Copied the client ID and secret straight into the app’s secret store without displaying them","Published the app to production and ran the full sign-in → consent → sign-out test"],
+      humanDid:["Was already signed in to the Google account that owns the project (an agent should never type that password)","Agreed to the Google API Services User Data Policy — accepting terms is the account owner’s decision"],
+      observations:[
+        {kind:"worked",text:"With only openid, email and profile, Google’s Verification Center said verification is not required, and publishing to production took effect immediately."},
+        {kind:"nuance",text:"“Publish app” stayed unavailable until the Branding page was completed. We had to add a home page, privacy policy and terms links, and an authorized domain — so have those pages live before you start."},
+        {kind:"nuance",text:"Until branding is verified, Google’s sign-in screen shows your domain (“krishnaanubhav.com”), not your app name. Showing the app name needs a separate brand verification."},
+        {kind:"nuance",text:"The app name and branding belong to the whole Cloud project, not to one OAuth client. Renaming would have changed the sign-in screen of another live product in the same project, so we created a separate project per product."},
+        {kind:"nuance",text:"The client secret is shown once, at creation. Copy it into a secret store immediately; afterwards you can only create a new one."},
+        {kind:"nuance",text:"The console warns settings can take “5 minutes to a few hours”; our new redirect URI worked within about 10 minutes."},
+        {kind:"blocker",text:"A new project starts in Testing, where only listed test users can sign in. Until you publish, everyone else is blocked."}
+      ]
+    },
     paths:[
-      {label:"Prototype",when:"Testing with a small set of named users",steps:[h("Create a Google Cloud project"),h("Configure the OAuth consent screen in testing"),a("Pick the narrowest scopes and the named test users"),h("Create a Web application OAuth client"),a("Register Composio’s exact callback URI and double-check it matches")]},
+      {label:"Prototype",when:"Testing with a small set of named users",steps:[h("Create a Google Cloud project — one per product, because branding is project-wide"),h("Configure the OAuth consent screen in testing"),a("Pick the narrowest scopes and the named test users"),h("Create a Web application OAuth client and store the secret immediately (it is shown once)"),a("Register Composio’s exact callback URI and double-check it matches")]},
+      {label:"Production · basic sign-in",when:"Public app that only needs openid, email and profile",steps:[a("Publish a home page, privacy policy and terms page on your domain"),a("Fill in Branding: home page, privacy, terms links and authorized domain"),h("Accept Google’s API Services User Data Policy"),h("Publish the app to production (no verification needed for these scopes)"),a("Run sign-in → consent → sign-out with a real account"),h("Optional: submit brand verification so users see your app name instead of your domain")]},
       {label:"Production · sensitive",when:"Public app requesting sensitive scopes",steps:[h("Complete brand configuration and domain verification"),h("Publish the app to production"),a("Draft the scope justifications"),h("Record an end-to-end demo video"),h("Submit for OAuth verification")]},
       {label:"Production · restricted",when:"Gmail or Drive restricted scopes",steps:[a("Complete the sensitive-scope requirements"),a("Confirm the use case is permitted"),h("Arrange the annual third-party security assessment"),a("Collect production data-handling evidence"),h("Submit and answer Google’s review questions")]}
     ],
     blockers:[
+      {title:"Still in Testing",detail:"New projects start in Testing; anyone who isn’t a listed test user can’t sign in.",action:"Publish to production once Branding is complete (tested on 5 Dec 2026)."},
       {title:"Scope expansion resets work",detail:"Adding an unapproved sensitive or restricted scope can show users an unverified-app warning and trigger re-verification.",action:"Freeze the minimum production scope set before submission."},
       {title:"Brand evidence mismatch",detail:"The submitted app, consent screen, URLs and demo must represent the same production experience.",action:"Use a preflight checklist before recording the demo."}
     ],
@@ -26,6 +44,8 @@ const anchorGuides: Guide[] = [
       {claim:"Google estimates brand verification at 2–3 business days, sensitive scope verification at 10 business days, and restricted scope verification at 6 weeks; estimates are not guaranteed.",source:"Google Cloud OAuth FAQ",url:"https://support.google.com/cloud/answer/13463817?hl=en",status:"verified"},
       {claim:"Restricted scopes require an annual security assessment by an empanelled assessor.",source:"Google verification requirements",url:"https://support.google.com/cloud/answer/13464321?hl=en",status:"verified"},
       {claim:"The developer must request the narrowest scopes needed and justify why narrower scopes do not work.",source:"Google verification requirements",url:"https://support.google.com/cloud/answer/13464321?hl=en",status:"verified"},
+      {claim:"An app requesting only openid, email and profile was published to production with no verification step, and real users could sign in immediately.",source:"AuthPilot field test, 5 Dec 2026",status:"tested"},
+      {claim:"Publishing required a completed Branding page; until brand verification, the sign-in screen shows the domain instead of the app name.",source:"AuthPilot field test, 5 Dec 2026",status:"tested"},
       {claim:"Hands-on setup effort is estimated from the documented configuration and evidence steps; it is not a provider SLA.",source:"AuthPilot estimate",status:"estimated"}
     ]
   },

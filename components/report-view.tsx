@@ -1,8 +1,9 @@
 import { forwardRef } from "react";
-import { Check, ExternalLink, UserRound } from "lucide-react";
+import { Check, CircleAlert, ExternalLink, UserRound, X } from "lucide-react";
 import type { Label, Report } from "@/lib/research";
 
 const labelText: Record<Label, string> = { tested: "Found on the page", estimate: "Our estimate", unknown: "Not confirmed" };
+const shortUrl = (u: string) => { const x = new URL(u); const path = x.pathname.length > 32 ? `${x.pathname.slice(0, 30)}…` : x.pathname; return `${x.hostname.replace(/^www\./, "")}${path === "/" ? "" : path}`; };
 const Tag = ({ label }: { label: Label }) => <span className={`tag ${label}`}>{labelText[label]}</span>;
 
 export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(function ReportView({ report }, headingRef) {
@@ -24,6 +25,34 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
         <div><dt>Your active effort</dt><dd>{report.effort.value}</dd><Tag label={report.effort.label} /></div>
         <div><dt>Wait for approval</dt><dd>{report.wait.value}</dd><Tag label={report.wait.label} />{report.wait.quote && <q className="quote">{report.wait.quote}</q>}</div>
       </dl>
+
+      {report.nuances.length > 0 && (
+        <section aria-labelledby="r-req">
+          <h3 id="r-req" className="kicker">Requirements and nuances · quoted from the docs</h3>
+          <ul className="nuances">
+            {report.nuances.map((n) => (
+              <li key={n.topic} className={n.blocker ? "blocker" : ""}>
+                <span className="topic">{n.blocker && <CircleAlert aria-hidden="true" />}{n.topic}</span>
+                <q>{n.quote}</q>
+                <a href={n.url} target="_blank" rel="noopener noreferrer">{shortUrl(n.url)}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="r-trace">
+        <h3 id="r-trace" className="kicker">What the agent tried</h3>
+        <ol className="trace">
+          {report.trace.map((t) => (
+            <li key={t.step} className={t.found ? "found" : "missing"}>
+              {t.found ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}
+              <span>{t.step}<span className="visually-hidden">{t.found ? " — found" : " — not found"}</span></span>
+              {t.url ? <a href={t.url} target="_blank" rel="noopener noreferrer">{shortUrl(t.url)}<span className="visually-hidden"> (opens in a new tab)</span></a> : <small>{t.found ? "" : "Not found"}</small>}
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <div className="columns">
         <section aria-labelledby="r-next">
