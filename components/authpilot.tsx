@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Blocks, Check, ChevronRight, CircleAlert, Clock3, ExternalLink, FileCheck2, Github, Link2, LoaderCircle, Search, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, ExternalLink, Github, Link2, LoaderCircle, Search, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
 import { Guide, guides } from "@/lib/guides";
 
 type Run = {id:string;target:string;title:string;investigatedAt:string;durationMs:number;status:string;signals:string[];links:string[];claims:{claim:string;source:string;status:string}[];next:string;error?:string};
@@ -8,38 +8,32 @@ const cn=(...v:(string|false|undefined)[])=>v.filter(Boolean).join(" ");
 
 export default function AuthPilot({ initialSlug }: { initialSlug?: string }) {
   const [selected,setSelected]=useState<Guide|undefined>(()=>guides.find(g=>g.slug===initialSlug));
-  const [query,setQuery]=useState("");
+  const [mode,setMode]=useState<"home"|"decision"|"evidence">("home");
   const [target,setTarget]=useState("");
   const [running,setRunning]=useState(false);
   const [run,setRun]=useState<Run|null>(null);
   const [completed,setCompleted]=useState<Record<string,boolean>>({});
-  const filtered=useMemo(()=>guides.filter(g=>`${g.name} ${g.domain}`.toLowerCase().includes(query.toLowerCase())),[query]);
-  useEffect(()=>{queueMicrotask(()=>{try{setCompleted(JSON.parse(localStorage.getItem("authpilot-progress")||"{}"));const saved=localStorage.getItem("authpilot-last-run");if(saved)setRun(JSON.parse(saved));}catch{}})},[]);
+  const filtered=useMemo(()=>guides.filter(g=>`${g.name} ${g.domain}`.toLowerCase().includes(target.toLowerCase())).slice(0,4),[target]);
+  useEffect(()=>{queueMicrotask(()=>{try{setCompleted(JSON.parse(localStorage.getItem("authpilot-progress")||"{}"));}catch{}})},[]);
   const toggle=(key:string)=>{const next={...completed,[key]:!completed[key]};setCompleted(next);localStorage.setItem("authpilot-progress",JSON.stringify(next));};
   async function investigate(override?:string){const value=override||target;setRunning(true);setRun(null);try{const res=await fetch("/api/research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({target:value})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Investigation failed");setRun(data);localStorage.setItem("authpilot-last-run",JSON.stringify(data));}catch(e){setRun({error:e instanceof Error?e.message:"Investigation failed"} as Run);}finally{setRunning(false)}}
   const runDemo=()=>{const demo="docs.composio.dev/docs/authentication";setTarget(demo);void investigate(demo)};
+  const start=()=>{const known=guides.find(guide=>guide.name.toLowerCase()===target.trim().toLowerCase()||guide.slug===target.trim().toLowerCase());if(known){openGuide(known);return}void investigate()};
   const share=async()=>{await navigator.clipboard.writeText(`${location.origin}/guides/${selected?.slug}`)};
   const openGuide=(guide:Guide)=>{history.pushState({},"",`/guides/${guide.slug}`);setSelected(guide)};
   const closeGuide=()=>{history.pushState({},"","/");setSelected(undefined)};
   if(selected) return <GuideView guide={selected} onBack={closeGuide} completed={completed} toggle={toggle} share={share}/>;
-  return <div className="shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="mark"><Waypoints size={19}/></div><span>AuthPilot</span><span className="beta">BETA</span></div>
-      <nav><a className="active"><Blocks/>Guides</a><a href="#research"><Sparkles/>Research an app</a><a href="#methodology"><FileCheck2/>How evidence works</a></nav>
-      <div className="side-foot"><div className="composio">Built as a product extension for<br/><b>Composio</b></div><span className="repo-pending"><Github/>Repository ready locally</span></div>
-    </aside>
-    <main className="main">
-      <div className="product-topbar"><span>AuthPilot</span><div><span className="top-status"><i/>Live</span></div></div>
-      <header><div><span className="eyebrow">OAUTH SETUP, MADE CLEAR</span><h1>What app are you<br/>trying to connect?</h1><p>Get the right setup path, likely blockers, and verified next steps.</p></div></header>
-      <DecisionEngine/>
-      <section><div className="section-head"><div><h2>Choose an app</h2><p>Open a ready-to-use guide or investigate a different provider below.</p></div><label className="search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search apps"/></label></div>
-        <div className="cards">{filtered.map(g=><button className="guide-card" key={g.slug} onClick={()=>openGuide(g)}><div className="card-top"><span className="app-icon" style={{background:g.accent}}>{g.initials}</span><span className={cn("difficulty",g.difficulty.toLowerCase())}>{g.difficulty}</span></div><h3>{g.name}</h3><p>{g.summary}</p><div className="stats"><span><Clock3/> {g.effort} active</span><span><ShieldCheck/> {g.evidence.filter(e=>e.status==="verified").length} verified claims</span></div><div className="open">Open readiness guide <ChevronRight/></div></button>)}</div>
-      </section>
-      <section id="research" className="research"><div className="research-copy"><span className="eyebrow">LIVE, KEYLESS INVESTIGATION</span><h2>Investigate an unfamiliar provider.</h2><p>AuthPilot fetches the public provider website, detects authorization and developer-documentation signals, and records exactly what was tested. It does not invent approval requirements.</p><button className="demo-button" disabled={running} onClick={runDemo}><Sparkles/> Run reviewer demo</button><div className="limitations"><CircleAlert/><span><b>Honest boundary</b> — this preview does not have a web-search or LLM API key. Give it a provider domain or direct documentation URL; deeper claims remain explicitly unverified.</span></div></div><div className="research-panel"><label>Provider website</label><div className="target-input"><input value={target} onChange={e=>setTarget(e.target.value)} onKeyDown={e=>e.key==="Enter"&&investigate()} placeholder="example.com or docs.example.com/oauth"/><button disabled={running||target.length<3} onClick={()=>void investigate()}>{running?<LoaderCircle className="spin"/>:<Sparkles/>}{running?"Investigating…":"Investigate"}</button></div>{run&&<ResearchResult run={run}/>}</div></section>
-      <section id="methodology" className="method"><div><span className="eyebrow">EVIDENCE METHOD</span><h2>A guide is only as useful as its uncertainty is visible.</h2></div><div className="method-grid"><div><b className="dot verified"/> <strong>Verified</strong><p>Claim is backed by a linked first-party source.</p></div><div><b className="dot tested"/> <strong>Tested</strong><p>AuthPilot actually fetched or observed the stated surface.</p></div><div><b className="dot estimated"/> <strong>Estimated</strong><p>Product judgment, never presented as a provider SLA.</p></div><div><b className="dot unknown"/> <strong>Unverified</strong><p>Unknown stays unknown until a human or source resolves it.</p></div></div></section>
-      <footer><span>AuthPilot · focused take-home vertical slice</span><span>No secrets stored · No approvals claimed · Updated Dec 2026</span></footer>
-    </main>
-  </div>
+  return <main className="launch-screen"><section className="launch-app">
+    <header className="launch-nav"><div className="brand"><div className="mark"><Waypoints size={18}/></div><span>AuthPilot</span><span className="beta">BETA</span></div><nav><button className={mode==="home"?"active":""} onClick={()=>setMode("home")}>Try it</button><button className={mode==="decision"?"active":""} onClick={()=>setMode("decision")}>Managed or custom?</button><button className={mode==="evidence"?"active":""} onClick={()=>setMode("evidence")}>Evidence</button></nav></header>
+    {mode==="home"&&<div className="launch-body"><div className="launch-copy"><span className="live-chip"><i/> Live research</span><h1>Connect any application.</h1><p>Enter an app or website. Get the OAuth path, effort and blockers.</p></div><div className="launch-input"><Search/><input autoFocus value={target} onChange={e=>setTarget(e.target.value)} onKeyDown={e=>e.key==="Enter"&&start()} placeholder="App name or website…"/><button disabled={running||target.length<3} onClick={start}>{running?<LoaderCircle className="spin"/>:"Investigate"}</button></div>
+      {!run&&!running&&<div className="example-list"><div className="list-title"><span>Try an example</span><button onClick={runDemo}><Sparkles/> Reviewer demo</button></div>{filtered.length?filtered.map(guide=><button className="app-row" key={guide.slug} onClick={()=>openGuide(guide)}><span className="app-icon" style={{background:guide.accent}}>{guide.initials}</span><span><b>{guide.name}</b><small>{guide.scopeNote}</small></span><em className={guide.difficulty.toLowerCase()}>{guide.difficulty}</em><ChevronRight/></button>):<div className="empty-match">Press Investigate to research this provider.</div>}</div>}
+      {running&&<div className="investigating"><LoaderCircle className="spin"/><b>Investigating {target}</b><span>Fetching the public provider surface and checking the evidence.</span></div>}
+      {run&&!running&&<div className="inline-result"><button className="result-back" onClick={()=>setRun(null)}>← Try another</button><ResearchResult run={run}/></div>}
+    </div>}
+    {mode==="decision"&&<div className="utility-view"><DecisionEngine/></div>}
+    {mode==="evidence"&&<div className="utility-view"><div className="utility-heading"><span className="eyebrow">EVIDENCE METHOD</span><h2>Every claim shows what it is.</h2><p>No source means no confident claim.</p></div><div className="method-grid"><div><b className="dot verified"/> <strong>Verified</strong><p>Backed by a first-party source.</p></div><div><b className="dot tested"/> <strong>Tested</strong><p>Actually fetched or observed.</p></div><div><b className="dot estimated"/> <strong>Estimated</strong><p>Product judgment, not an SLA.</p></div><div><b className="dot unknown"/> <strong>Unknown</strong><p>Left unresolved until verified.</p></div></div></div>}
+    <footer className="launch-footer"><span>Built for Composio</span><span><Github/> Repository ready locally</span></footer>
+  </section></main>
 }
 
 function DecisionEngine(){
