@@ -1,12 +1,21 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./composio.css";
-import "./launch.css";
+
+const title = "AuthPilot — How hard is it to connect an app via OAuth?";
+const description = "Type an app or paste its website to get a plain-language OAuth setup guide: difficulty, hands-on effort, approval waits, and what you or your AI agent must do. Free.";
 
 export const metadata: Metadata = {
-  title: "AuthPilot — OAuth onboarding intelligence",
-  description: "From integration discovery to production readiness.",
+  // Domain configured as the Worker custom-domain route in wrangler.toml.
+  metadataBase: new URL("https://authpilot.krishnaanubhav.com"),
+  title: { default: title, template: "%s" },
+  description,
+  applicationName: "AuthPilot",
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+  openGraph: { type: "website", siteName: "AuthPilot", title, description, url: "/" },
+  twitter: { card: "summary", title, description },
 };
+export const viewport: Viewport = { colorScheme: "dark", themeColor: "#090a0b" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body>{children}</body></html>;

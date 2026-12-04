@@ -1,57 +1,188 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronRight, CircleAlert, ExternalLink, Github, Link2, LoaderCircle, Search, ShieldCheck, Sparkles, Waypoints } from "lucide-react";
-import { Guide, guides } from "@/lib/guides";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, ChevronRight, CircleAlert, Link2, LoaderCircle, Search } from "lucide-react";
+import { findGuide, guides, liveExamples } from "@/lib/guides";
+import { FREE_RUN_KEY, store } from "@/lib/browser-store";
+import type { Report } from "@/lib/research";
+import { Brand } from "./brand";
+import { ReportView } from "./report-view";
+import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
-type Run = {id:string;target:string;title:string;investigatedAt:string;durationMs:number;status:string;signals:string[];links:string[];claims:{claim:string;source:string;status:string}[];next:string;model?:string;ai?:{summary:string;authPath:string;activeEffort:string;blocker:string;confidence:number}|null;error?:string};
-const cn=(...v:(string|false|undefined)[])=>v.filter(Boolean).join(" ");
+type Session = { authenticated: boolean; google: GoogleStatus };
 
-export default function AuthPilot({ initialSlug }: { initialSlug?: string }) {
-  const [selected,setSelected]=useState<Guide|undefined>(()=>guides.find(g=>g.slug===initialSlug));
-  const [mode,setMode]=useState<"home"|"decision"|"evidence">("home");
-  const [target,setTarget]=useState("");
-  const [running,setRunning]=useState(false);
-  const [run,setRun]=useState<Run|null>(null);
-  const [completed,setCompleted]=useState<Record<string,boolean>>({});
-  const filtered=useMemo(()=>guides.filter(g=>`${g.name} ${g.domain}`.toLowerCase().includes(target.toLowerCase())).slice(0,4),[target]);
-  useEffect(()=>{queueMicrotask(()=>{try{setCompleted(JSON.parse(localStorage.getItem("authpilot-progress")||"{}"));}catch{}})},[]);
-  const toggle=(key:string)=>{const next={...completed,[key]:!completed[key]};setCompleted(next);localStorage.setItem("authpilot-progress",JSON.stringify(next));};
-  async function investigate(override?:string){const value=override||target;setRunning(true);setRun(null);try{const res=await fetch("/api/research",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({target:value})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Investigation failed");setRun(data);localStorage.setItem("authpilot-last-run",JSON.stringify(data));}catch(e){setRun({error:e instanceof Error?e.message:"Investigation failed"} as Run);}finally{setRunning(false)}}
-  const runDemo=()=>{const demo="docs.composio.dev/docs/authentication";setTarget(demo);void investigate(demo)};
-  const start=()=>{const known=guides.find(guide=>guide.name.toLowerCase()===target.trim().toLowerCase()||guide.slug===target.trim().toLowerCase());if(known){openGuide(known);return}void investigate()};
-  const share=async()=>{await navigator.clipboard.writeText(`${location.origin}/guides/${selected?.slug}`)};
-  const openGuide=(guide:Guide)=>{history.pushState({},"",`/guides/${guide.slug}`);setSelected(guide)};
-  const closeGuide=()=>{history.pushState({},"","/");setSelected(undefined)};
-  if(selected) return <GuideView guide={selected} onBack={closeGuide} completed={completed} toggle={toggle} share={share}/>;
-  return <main className="launch-screen"><section className="launch-app">
-    <header className="launch-nav"><div className="brand"><div className="mark"><Waypoints size={18}/></div><span>AuthPilot</span><span className="beta">BETA</span></div><nav><button className={mode==="home"?"active":""} onClick={()=>setMode("home")}>Try it</button><button className={mode==="decision"?"active":""} onClick={()=>setMode("decision")}>Managed or custom?</button><button className={mode==="evidence"?"active":""} onClick={()=>setMode("evidence")}>Evidence</button></nav></header>
-    {mode==="home"&&<div className="launch-body"><div className="launch-copy"><span className="live-chip"><i/> Live research</span><h1>Connect any application.</h1><p>Enter an app or website. Get the OAuth path, effort and blockers.</p></div><div className="launch-input"><Search/><input autoFocus value={target} onChange={e=>setTarget(e.target.value)} onKeyDown={e=>e.key==="Enter"&&start()} placeholder="App name or website…"/><button disabled={running||target.length<3} onClick={start}>{running?<LoaderCircle className="spin"/>:"Investigate"}</button></div>
-      {!run&&!running&&<div className="example-list"><div className="list-title"><span>Try an example</span><button onClick={runDemo}><Sparkles/> Reviewer demo</button></div>{filtered.length?filtered.map(guide=><button className="app-row" key={guide.slug} onClick={()=>openGuide(guide)}><span className="app-icon" style={{background:guide.accent}}>{guide.initials}</span><span><b>{guide.name}</b><small>{guide.scopeNote}</small></span><em className={guide.difficulty.toLowerCase()}>{guide.difficulty}</em><ChevronRight/></button>):<div className="empty-match">Press Investigate to research this provider.</div>}</div>}
-      {running&&<div className="investigating"><LoaderCircle className="spin"/><b>Investigating {target}</b><span>Fetching the public provider surface and checking the evidence.</span></div>}
-      {run&&!running&&<div className="inline-result"><button className="result-back" onClick={()=>setRun(null)}>← Try another</button><ResearchResult run={run}/></div>}
-    </div>}
-    {mode==="decision"&&<div className="utility-view"><DecisionEngine/></div>}
-    {mode==="evidence"&&<div className="utility-view"><div className="utility-heading"><span className="eyebrow">EVIDENCE METHOD</span><h2>Every claim shows what it is.</h2><p>No source means no confident claim.</p></div><div className="method-grid"><div><b className="dot verified"/> <strong>Verified</strong><p>Backed by a first-party source.</p></div><div><b className="dot tested"/> <strong>Tested</strong><p>Actually fetched or observed.</p></div><div><b className="dot estimated"/> <strong>Estimated</strong><p>Product judgment, not an SLA.</p></div><div><b className="dot unknown"/> <strong>Unknown</strong><p>Left unresolved until verified.</p></div></div></div>}
-    <footer className="launch-footer"><span>Built for Composio</span><span><Github/> Repository ready locally</span></footer>
-  </section></main>
-}
+export default function AuthPilot() {
+  const router = useRouter();
+  const [target, setTarget] = useState("");
+  const [running, setRunning] = useState<string | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const latest = useRef(0);
+  const booted = useRef(false);
 
-function DecisionEngine(){
-  const [needs,setNeeds]=useState({branding:false,scopes:false,scale:false,unsupported:false});
-  const reasons=[needs.branding&&"your own consent-screen brand",needs.scopes&&"custom permission scopes",needs.scale&&"dedicated provider quota",needs.unsupported&&"a toolkit without managed auth"].filter(Boolean) as string[];
-  const custom=reasons.length>0;
-  const toggle=(key:keyof typeof needs)=>setNeeds(current=>({...current,[key]:!current[key]}));
-  return <section className="decision-engine"><div className="decision-intro"><span className="eyebrow">30-SECOND DECISION</span><h2>Managed or custom OAuth?</h2><p>Toggle what your production integration actually needs.</p></div><div className="decision-options">
-    <button className={needs.branding?"on":""} onClick={()=>toggle("branding")}><span>{needs.branding?<Check/>:"01"}</span><b>My branding</b></button>
-    <button className={needs.scopes?"on":""} onClick={()=>toggle("scopes")}><span>{needs.scopes?<Check/>:"02"}</span><b>Custom scopes</b></button>
-    <button className={needs.scale?"on":""} onClick={()=>toggle("scale")}><span>{needs.scale?<Check/>:"03"}</span><b>Dedicated quota</b></button>
-    <button className={needs.unsupported?"on":""} onClick={()=>toggle("unsupported")}><span>{needs.unsupported?<Check/>:"04"}</span><b>No managed auth</b></button>
-  </div><div className={cn("decision-result",custom&&"custom")}><div>{custom?<Waypoints/>:<ShieldCheck/>}<span><small>RECOMMENDED START</small><b>{custom?"Custom OAuth":"Composio managed auth"}</b></span></div><p>{custom?`Because you need ${reasons.join(", ")}.`:"No custom requirement selected. Start managed, validate demand, and avoid premature provider approval work."}</p></div></section>
-}
+  useEffect(() => {
+    fetch("/api/session").then((r) => r.json()).then(setSession).catch(() => setSession({ authenticated: false, google: { available: false, reason: "not-configured" } }));
+  }, []);
+  useEffect(() => { if (report) headingRef.current?.focus(); }, [report]);
 
-function ResearchResult({run}:{run:Run}){if(run.error)return <div className="run error"><CircleAlert/><div><b>Investigation blocked</b><p>{run.error}</p></div></div>;return <div className="run"><div className="run-head"><span className="pulse"/><div><b>{run.title}</b><small>{run.durationMs} ms · {run.model}</small></div><span className="run-status">{run.status.replaceAll("-"," ")}</span></div>{run.ai&&<div className="ai-brief"><Sparkles/><div><b>{run.ai.summary}</b><span>{run.ai.authPath.replaceAll("-"," ")} · {run.ai.activeEffort} · {run.ai.confidence}% confidence</span></div></div>}<div className="timeline"><div><Check/><span><b>Website fetched</b><small>{run.target}</small></span></div><div><Check/><span><b>{run.signals.length} authorization signals detected</b><small>{run.signals.join(", ")||"No explicit terms found"}</small></span></div><div className={run.links.length?"":"muted"}><Link2/><span><b>{run.links.length} candidate evidence links</b><small>{run.links[0]||"Direct docs URL needed"}</small></span></div></div><p className="next"><b>Next:</b> {run.next}</p>{run.links.slice(0,3).map(link=><a className="source-link" key={link} href={link} target="_blank">{new URL(link).pathname}<ExternalLink/></a>)}</div>}
+  // Authentication only ever comes from the server session. Nothing in the browser can mark a visitor as signed in.
+  const authenticated = session?.authenticated === true;
 
-function GuideView({guide,onBack,completed,toggle,share}:{guide:Guide;onBack:()=>void;completed:Record<string,boolean>;toggle:(k:string)=>void;share:()=>void}){
- const [path,setPath]=useState(0); const evidenceCount=guide.evidence.filter(e=>e.status==="verified").length;
- return <div className="guide-page"><div className="guide-nav"><button onClick={onBack}>← All integrations</button><div className="brand"><div className="mark"><Waypoints size={18}/></div>AuthPilot</div><button onClick={share}><Link2/> Copy share link</button></div><main className="guide-main"><section className="guide-hero"><div className="app-icon large" style={{background:guide.accent}}>{guide.initials}</div><div><span className="eyebrow">PRODUCTION READINESS GUIDE</span><h1>{guide.name} OAuth</h1><p>{guide.summary}</p></div><div className="audit-badge"><ShieldCheck/><b>{evidenceCount} verified claims</b><small>{guide.evidence.length} claims audited</small></div></section><div className="metric-row"><div><small>DIFFICULTY</small><b>{guide.difficulty}</b></div><div><small>ACTIVE EFFORT</small><b>{guide.effort}</b></div><div><small>EXTERNAL WAIT</small><b>{guide.wait}</b></div><div><small>COMPOSIO MANAGED</small><b>{guide.managed?"Available":"Check catalog"}</b></div></div><section className="recommend"><div><Sparkles/><span><small>AUTH STRATEGY</small><b>{guide.decision}</b></span></div></section><section className="scope"><h2>The branch that changes the answer</h2><p>{guide.scopeNote}</p><div className="path-tabs">{guide.paths.map((p,i)=><button className={i===path?"active":""} onClick={()=>setPath(i)} key={p.label}>{p.label}<small>{p.when}</small></button>)}</div><div className="checklist">{guide.paths[path].steps.map((step,i)=>{const key=`${guide.slug}-${path}-${i}`;return <button className={completed[key]?"done":""} onClick={()=>toggle(key)} key={step}><span>{completed[key]?<Check/>:i+1}</span><b>{step}</b><small>{i===guide.paths[path].steps.length-1?"Human review point":"Agent can prepare or verify"}</small></button>})}</div></section><section><div className="section-head"><div><h2>Likely blockers</h2><p>Resolve these before promising a launch date.</p></div></div><div className="blockers">{guide.blockers.map(b=><div key={b.title}><CircleAlert/><span><b>{b.title}</b><p>{b.detail}</p><small>→ {b.action}</small></span></div>)}</div></section><section className="evidence"><div className="section-head"><div><h2>Claim-level evidence</h2><p>Provider facts are separated from AuthPilot estimates.</p></div><span>{evidenceCount}/{guide.evidence.length} first-party verified</span></div>{guide.evidence.map((e,i)=><div className="evidence-row" key={e.claim}><span>{String(i+1).padStart(2,"0")}</span><div><p>{e.claim}</p><a href={e.url} target={e.url.startsWith("http")?"_blank":undefined}>{e.source} {e.url.startsWith("http")&&<ExternalLink/>}</a></div><b className={e.status}>{e.status}</b></div>)}</section></main></div>
+  const check = useCallback(async (value: string, shared: boolean) => {
+    const used = store.get(FREE_RUN_KEY);
+    if (!shared && !authenticated && used && !used.split("\n").includes(value.toLowerCase())) {
+      setShowSignIn(true);
+      return;
+    }
+    const id = ++latest.current;
+    setRunning(value); setReport(null); setError(null); setCopied(null);
+    try {
+      const res = await fetch("/api/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: value }) });
+      const data = await res.json().catch(() => ({}));
+      if (id !== latest.current) return;
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      setReport(data as Report);
+      history.replaceState(null, "", `/?investigate=${encodeURIComponent((data as Report).target)}`);
+      // Only a successful, non-shared check uses the free run; the first one is remembered together with its resolved address.
+      if (!shared && !authenticated && !used) store.set(FREE_RUN_KEY, [value.toLowerCase(), (data as Report).target.toLowerCase()].join("\n"));
+    } catch (e) {
+      if (id === latest.current) setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    } finally {
+      if (id === latest.current) setRunning(null);
+    }
+  }, [authenticated]);
+
+  // A shared link reruns that target's public-page check once. It never counts as the visitor's free check.
+  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
+    const shared = new URLSearchParams(location.search).get("investigate");
+    if (!shared) return;
+    const known = findGuide(shared);
+    if (known) { router.replace(`/guides/${known.slug}`); return; }
+    queueMicrotask(() => { setTarget(shared); void check(shared, true); });
+  }, [check, router]);
+
+  const submit = (value = target) => {
+    const query = value.trim();
+    if (query.length < 2 || running) return;
+    const known = findGuide(query);
+    if (known) { router.push(`/guides/${known.slug}`); return; }
+    void check(query, false);
+  };
+  const reset = () => { latest.current++; setReport(null); setError(null); setTarget(""); setRunning(null); history.replaceState(null, "", "/"); };
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(location.href); setCopied("done"); } catch { setCopied("failed"); }
+  };
+  const closeSignIn = useCallback(() => setShowSignIn(false), []);
+
+  const q = target.trim().toLowerCase();
+  const matches = q ? guides.filter((g) => `${g.name} ${g.aliases.join(" ")}`.toLowerCase().includes(q)) : guides;
+  const showHome = !report && !running && !error;
+  const status = running ? `Checking ${running}…` : report ? `Result ready for ${report.name}.` : error ?? "";
+
+  return (
+    <div className="shell">
+      <header className="site-nav">
+        <div className="site-nav-inner">
+          <Link href="/" className="brand-link" aria-label="AuthPilot home"><Brand /></Link>
+          <span className="free-note">Free forever</span>
+        </div>
+      </header>
+
+      <main>
+        <section className="hero" aria-labelledby="page-title">
+          <div className="container hero-inner">
+            <p className="eyebrow">OAuth setup guides for AI agents</p>
+            <h1 id="page-title">Connect any app.</h1>
+            <p className="sub">Enter an app. Get the setup steps, approval time and blockers.</p>
+
+            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+              <Search aria-hidden="true" />
+              <label className="visually-hidden" htmlFor="app-input">App name or website</label>
+              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Slack, Linear, or https://example.com" />
+              <button className="primary" type="submit" disabled={Boolean(running) || target.trim().length < 2}>
+                {running ? <><LoaderCircle className="spin" aria-hidden="true" /> Checking</> : <>Get the guide <ArrowRight aria-hidden="true" /></>}
+              </button>
+            </form>
+
+            <div className="try" aria-labelledby="live-title">
+              <span id="live-title">Not in the list? Try a live check:</span>
+              {liveExamples.map((ex) => <button key={ex.label} className="chip" disabled={Boolean(running)} onClick={() => { setTarget(ex.label); submit(ex.target); }}>{ex.label}</button>)}
+            </div>
+            <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
+          </div>
+        </section>
+
+        <div className="container page">
+          {showHome && (
+            <>
+              <section aria-labelledby="ready-title">
+                <div className="section-title"><h2 id="ready-title">Ready-made guides</h2><p>Open one instantly — no check needed.</p></div>
+                {matches.length ? (
+                  <div className="card-grid">
+                    {matches.map((g) => (
+                      <Link key={g.slug} className="card app-card" href={`/guides/${g.slug}`}>
+                        <span className="card-top">
+                          <span className="app-icon" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+                          <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>
+                        </span>
+                        <b>{g.name}</b>
+                        <small>{g.summary}</small>
+                        <span className="card-foot">{g.effort} hands-on <ChevronRight aria-hidden="true" /></span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : <p className="card muted pad-card">“{target.trim()}” isn’t in the ready-made list. Press <b>Get the guide</b> and we’ll check its public pages live.</p>}
+              </section>
+
+              <section aria-labelledby="what-title">
+                <div className="section-title"><h2 id="what-title">What you get</h2></div>
+                <div className="card-grid three">
+                  <div className="card info"><b>How hard it is</b><small>Difficulty, your hands-on time, and any approval wait — kept separate.</small></div>
+                  <div className="card info"><b>Who does what</b><small>Which steps your agent can prepare and where a person has to take over.</small></div>
+                  <div className="card info"><b>Where it comes from</b><small>Official pages we read, with estimates and unknowns clearly labelled.</small></div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {running && (
+            <div className="card working" aria-hidden="true">
+              <LoaderCircle className="spin" />
+              <b>Checking {running}</b>
+              <span>Reading its public developer pages. This usually takes a few seconds.</span>
+            </div>
+          )}
+
+          {error && !running && (
+            <div className="alert" role="alert">
+              <CircleAlert aria-hidden="true" />
+              <div><b>We couldn’t finish that check</b><p>{error}</p></div>
+              <button className="ghost" onClick={reset}>Start over</button>
+            </div>
+          )}
+
+          {report && !running && (
+            <section className="result" aria-label="Your result">
+              <div className="result-bar">
+                <button className="ghost" onClick={reset}>← Check another app</button>
+                <button className="ghost accent" onClick={copyLink}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+              </div>
+              {copied === "failed" && <p className="muted" role="status">Couldn’t copy automatically — copy the address from your browser’s address bar.</p>}
+              <div className="card result-card"><ReportView ref={headingRef} report={report} /></div>
+            </section>
+          )}
+        </div>
+      </main>
+
+      <footer className="site-foot"><div className="container foot-inner"><span>Built for Composio</span><span>Public, first-party sources only</span></div></footer>
+      {showSignIn && <SignInDialog google={session?.google ?? null} onClose={closeSignIn} />}
+    </div>
+  );
 }

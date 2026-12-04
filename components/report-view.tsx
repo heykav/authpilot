@@ -1,0 +1,63 @@
+import { forwardRef } from "react";
+import { Check, ExternalLink, UserRound } from "lucide-react";
+import type { Label, Report } from "@/lib/research";
+
+const labelText: Record<Label, string> = { tested: "Found on the page", estimate: "Our estimate", unknown: "Not confirmed" };
+const Tag = ({ label }: { label: Label }) => <span className={`tag ${label}`}>{labelText[label]}</span>;
+
+export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(function ReportView({ report }, headingRef) {
+  const host = new URL(report.target).hostname.replace(/^www\./, "");
+  return (
+    <article className="report">
+      <header className="report-head">
+        <h2 ref={headingRef} tabIndex={-1}>{report.name}</h2>
+        <span className="host">{host}{report.guessedFromName && " · guessed from the name"}</span>
+      </header>
+
+      <section aria-labelledby="r-found">
+        <h3 id="r-found" className="kicker">What we found</h3>
+        <p className="lede">{report.found}</p>
+      </section>
+
+      <dl className="stats">
+        <div><dt>How hard</dt><dd>{report.difficulty.value}</dd><Tag label={report.difficulty.label} /></div>
+        <div><dt>Your active effort</dt><dd>{report.effort.value}</dd><Tag label={report.effort.label} /></div>
+        <div><dt>Wait for approval</dt><dd>{report.wait.value}</dd><Tag label={report.wait.label} />{report.wait.quote && <q className="quote">{report.wait.quote}</q>}</div>
+      </dl>
+
+      <div className="columns">
+        <section aria-labelledby="r-next">
+          <h3 id="r-next" className="kicker">What to do next</h3>
+          <ol className="steps">{report.next.map((s) => <li key={s}>{s}</li>)}</ol>
+        </section>
+        <section aria-labelledby="r-did">
+          <h3 id="r-did" className="kicker">What AuthPilot did</h3>
+          <ul className="ticks">{report.agentDid.map((s) => <li key={s}><Check aria-hidden="true" />{s}</li>)}</ul>
+        </section>
+        <section aria-labelledby="r-you">
+          <h3 id="r-you" className="kicker">What you’ll need to do</h3>
+          <ul className="ticks human">{report.youDo.map((s) => <li key={s}><UserRound aria-hidden="true" />{s}</li>)}</ul>
+        </section>
+      </div>
+
+      <section aria-labelledby="r-src">
+        <h3 id="r-src" className="kicker">Official sources we read</h3>
+        {report.sources.length ? (
+          <ul className="sources">
+            {report.sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a>
+                {s.mentions.length > 0 && <small>Mentions {s.mentions.join(", ")}</small>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted">No pages with sign-in instructions were found, so there is nothing to cite yet.</p>}
+      </section>
+
+      <p className="fine">
+        Checked {new Date(report.investigatedAt).toLocaleString()} from {report.sources.length ? "the pages above" : "the public website"}.
+        Estimates are AuthPilot’s judgement, not the provider’s promise. Opening a shared link checks the public pages again, so the answer can change.
+      </p>
+    </article>
+  );
+});
