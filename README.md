@@ -7,7 +7,7 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 ## How it works (one screen, one flow)
 
 1. Type an app name or website in the single input.
-2. **Known apps open a ready-made guide.** 50 source-backed provider guides live at shareable URLs (`/guides/<slug>`, e.g. `/guides/microsoft`). Names, aliases and the apps’ own websites (e.g. `github.com`, `acme.my.salesforce.com`) all open the right guide. The home page shows a compact grid, a filter box, category chips and a “View all providers” action; it never renders 50 cards at once.
+2. **Known apps open a ready-made guide.** 100 source-backed provider guides live at shareable URLs (`/guides/<slug>`, e.g. `/guides/microsoft`). Names, aliases and the apps’ own websites (e.g. `github.com`, `acme.my.salesforce.com`) all open the right guide. The home page shows a compact grid, a filter box, category chips and a “View all providers” action; it never renders 100 cards at once.
 3. **Anything else runs a live check** (`POST /api/research`) and the answer appears in the same window.
 
 Guides show difficulty, active effort, external approval wait, a “Do you need your own OAuth app?” comparison (Composio-managed vs. bring your own), branching setup paths with a persistent checklist (each step marked as something an agent can prepare or something a human must do), common blockers, and sources labelled *tested*, *from official source*, *official link · not checked* or *our estimate*. Field-tested guides add a **“We tried it”** record: goal, outcome, what the agent did, what a person had to do, and first-hand observations (currently Google, 2026-12-05).
@@ -96,7 +96,7 @@ No secret is required. In plain `next dev` / `next start` there is no Workers AI
 - Next.js App Router + TypeScript; full-page responsive shell (sticky nav, hero search, card sections); one stylesheet (`app/globals.css`); no component library.
 - `lib/research.ts` — target validation, page fetching, deterministic scan, AI validation, report assembly (dependency-injected, covered by `tests/research.test.ts`).
 - `app/api/research/route.ts` — thin handler + Workers AI adapter. `app/api/session/route.ts` + `lib/auth.ts` — server-side auth seam.
-- `lib/guides.ts` — the six anchor guides, `findGuide`, live-example chips. `lib/providers.ts` — the 44 concise guides. `lib/guide-types.ts` — schema. `lib/source-checks.ts` — URLs that were fetched live. `components/provider-library.tsx` — filterable library. `components/` — home, live result, guide view, sign-in dialog.
+- `lib/guides.ts` — the six anchor guides, `findGuide`, live-example chips. `lib/providers.ts` — the 94 concise guides. `scripts/verify-sources.ts` — fetches every concise source and reports which load and discuss authorization. `lib/guide-types.ts` — schema. `lib/source-checks.ts` — URLs that were fetched live. `components/provider-library.tsx` — filterable library. `components/` — home, live result, guide view, sign-in dialog.
 - Checklist progress is stored in the browser (`localStorage`).
 - `components/search-box.tsx` — the search combobox: suggests library guides as you type (`lib/suggest.ts`, tested), offers a live check for anything else; ↑/↓, Enter, Esc, and `/` or ⌘K to focus. `components/section-nav.tsx` — sticky jump links with scroll-spy on guide pages. `components/meter.tsx` — three-bar difficulty meter (the word is always shown too).
 - `components/motion.tsx` — scroll reveals, pointer spotlight, count-up stats and the typed placeholder. All of it is decorative: content renders without JS, and `prefers-reduced-motion` turns every animation off.
@@ -105,7 +105,7 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 
 ## Limitations
 
-- The 50 guides are not equally deep (see “Library tiers”). The 44 concise guides are AuthPilot’s reading of the linked official docs; only their links are first-party, and most are **not machine-checked**.
+- The 100 guides are not equally deep (see “Library tiers”). The 94 concise guides are AuthPilot’s reading of the linked official docs. 85 of their 95 source pages were fetched live on 2026-12-05 and discuss authorization; the other 10 (JavaScript-rendered or bot-blocking sites) are labelled *Official link · not checked*. A fetched page proves the link is real and on-topic, not that every step in the guide is correct.
 - Difficulty and effort are always AuthPilot estimates. Approval waits are shown as “not published in the sources we checked” unless an official page states one; no concise guide states a duration.
 - “Composio managed auth” is shown as “Check catalog” for the concise guides and for Microsoft and Salesforce: availability was not verified.
 - The live check reads public HTML only. JavaScript-rendered docs, login-gated docs, bot-blocking sites and docs on a different domain can produce a thin or “not confirmed” answer. Sources shown are pages that were actually fetched; absence of a finding is not proof of absence.
@@ -121,9 +121,9 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 | Tier | Count | What it contains |
 |---|---|---|
 | **Anchor** (deep) | 6: Google, Slack, GitHub, Notion, Microsoft, Salesforce | Several branches by scope or distribution, agent-preparable vs human-only steps, blockers, claim-level evidence labelled *From official source* or *Our estimate*. Microsoft and Salesforce claims were checked against the live pages (`learn.microsoft.com`, `developer.salesforce.com`) on 2026-12-04. Google, Slack, GitHub and Notion keep the first-party citations from the earlier version of this project and were **not re-fetched** in this pass. |
-| **Concise** | 44 across Productivity, CRM & Sales, Developer, Communication, Support, Marketing, Finance, Commerce, Cloud & Data, HR | One setup path, a few blockers, auth type, estimate-labelled difficulty/effort, and at least one official documentation URL. Evidence is labelled *Official link · not checked* unless the page is listed in `lib/source-checks.ts` (currently the LinkedIn page on Microsoft Learn only). |
+| **Concise** | 94 across Productivity, CRM & Sales, Developer, Communication, Support, Marketing, Finance, Commerce, Cloud & Data, HR | One setup path, a few blockers, auth type, estimate-labelled difficulty/effort, and at least one official documentation URL. Evidence is labelled *Official link · not checked* unless the page is listed in `lib/source-checks.ts` (85 of 95 sources, fetched by `scripts/verify-sources.ts` on 2026-12-05 with page titles checked by hand). |
 
-`tests/guides.test.ts` enforces: exactly 50 unique slugs; valid lower-case canonical hosts; non-empty decision, effort, wait, blockers and paths; at least one HTTPS source per guide; no “verified” label without a live check; no duration in any concise approval wait; and name/slug/alias/host/URL matching for every guide.
+`tests/guides.test.ts` enforces: exactly 100 unique slugs and names; valid lower-case canonical hosts; non-empty decision, effort, wait, blockers and paths; at least one HTTPS source per guide; no “verified” label without a live check; no duration in any concise approval wait; and name/slug/alias/host/URL matching for every guide.
 
 To verify more sources: fetch the page, confirm it discusses authorization, then add it to `lib/source-checks.ts`. Do not add a URL you have not fetched.
 

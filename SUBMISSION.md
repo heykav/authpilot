@@ -16,8 +16,8 @@ A developer building an AI agent types an app’s name or website and learns wha
 
 | The brief asks | AuthPilot |
 |---|---|
-| Look up an app, get a guide you can use and share | 50 guides at stable URLs; a copyable link and Markdown on every guide and live result |
-| Library of ready-to-use guides (goal 100; a few varied apps) | 50 across 10 categories: 6 deep guides with several setup paths, 44 concise guides |
+| Look up an app, get a guide you can use and share | 100 guides at stable URLs; a copyable link and Markdown on every guide and live result |
+| Library of ready-to-use guides (goal 100; a few varied apps) | **100** across 10 categories: 6 deep guides with several setup paths, 94 concise guides |
 | Submit any name or website; an agent investigates in real time | `POST /api/research`. It reads the site and its docs, follows auth links, runs a second pass if needed, and quotes requirements word for word. An AI cross-check is kept only when it quotes the pages exactly |
 | How easy or hard; time, effort, approval wait | Kept separate on every guide and result. A wait is shown only when a source states one, or when we observed it ourselves |
 | Requirements and nuances | Deep guides: blockers per path. Live results: verbatim sentences on review, admin approval, scopes, PKCE, tokens, rate limits, sandbox and more |
@@ -65,7 +65,7 @@ The test suite has 48 tests. They cover library integrity, guide matching, the i
 ## What the sources support
 
 - **Deep guides:** Microsoft and Salesforce claims were read on the live official pages (Microsoft Learn; Salesforce developer docs). Google, Slack, GitHub and Notion cite official pages per claim; two Google claims are first-hand tested.
-- **Concise guides:** each links first-party documentation. Steps and difficulty are AuthPilot’s reading of those docs, labelled as such. Most of those links were not machine-checked, because the sandbox blocked bulk fetching, and the guides say so.
+- **Concise guides:** each links first-party documentation. Steps and difficulty are AuthPilot’s reading of those docs, labelled as such. On 5 December 2026 `scripts/verify-sources.ts` fetched all 95 source pages: 85 loaded and discuss authorization (titles checked by hand) and are labelled *From official source*. The other 10 are labelled *Official link · not checked*: Airtable, QuickBooks and Xero render with JavaScript; TikTok, eBay and Segment block automated requests; ServiceNow, Ramp, AWS and Rippling pages could not be confirmed. The check also caught four dead links (Gusto, Gorgias, NetSuite, Rippling), which were replaced.
 - **No approval duration is ever invented.** Only Google’s published estimates, quoted per claim, appear.
 
 ## What remains uncertain
@@ -75,10 +75,10 @@ The test suite has 48 tests. They cover library integrity, guide matching, the i
 - Live checks read public HTML only. JavaScript-rendered, login-gated or bot-blocking docs give thin answers, and a missing finding is not proof the requirement doesn’t exist.
 - Only Google has a field test. Sensitive-scope verification, Slack Marketplace, Microsoft publisher verification and Salesforce security review were not attempted, since each needs real accounts, a submission, or days of waiting.
 
-## Getting to 100
+## Reaching 100, and what comes next
 
-The concise-guide format is a typed data row (`lib/providers.ts`) checked by integrity tests, so adding apps is quick. The highest-value next steps:
+The library reached 100 guides on 5 December 2026. Each concise guide is a typed data row (`lib/providers.ts`) checked by integrity tests, and every source link is checked by `scripts/verify-sources.ts`. The highest-value next steps:
 
-1. Machine-check every concise source.
+1. Promote the most-requested concise guides to deep guides with claim-level quotes.
 2. Field-test one provider per pattern: Slack distribution, GitHub App, Microsoft multitenant, and an API-key-only provider.
 3. Let a live result be promoted into a reviewed library guide.

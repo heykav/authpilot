@@ -9,12 +9,12 @@ const anchors = guides.filter((g) => g.tier === "anchor");
 const concise = guides.filter((g) => g.tier === "concise");
 const hostname = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
-test("library has exactly 50 guides: 6 anchors + 44 concise", () => {
-  assert.equal(guides.length, 50);
+test("library has exactly 100 guides: 6 anchors + 94 concise", () => {
+  assert.equal(guides.length, 100);
   assert.deepEqual(anchors.map((g) => g.slug), ["google", "slack", "github", "notion", "microsoft", "salesforce"]);
-  assert.equal(concise.length, 44);
-  assert.equal(new Set(guides.map((g) => g.slug)).size, 50, "slugs unique");
-  assert.equal(new Set(guides.map((g) => g.name.toLowerCase())).size, 50, "names unique");
+  assert.equal(concise.length, 94);
+  assert.equal(new Set(guides.map((g) => g.slug)).size, 100, "slugs unique");
+  assert.equal(new Set(guides.map((g) => g.name.toLowerCase())).size, 100, "names unique");
   for (const g of guides) assert.match(g.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, g.slug);
 });
 
@@ -102,7 +102,7 @@ test("canonical names, slugs, aliases and hosts resolve to the right guide", () 
     "Microsoft 365": "microsoft", "Azure AD": "microsoft", "https://login.microsoftonline.com/common": "microsoft",
     "SFDC": "salesforce", "https://acme.my.salesforce.com": "salesforce", "AppExchange": "salesforce",
     "Jira": "atlassian", "https://docs.github.com/en": "github", "Gmail": "google", "monday": "monday", "Zoho": "zoho-crm",
-    "quickbooks online": "quickbooks", "Intuit": "quickbooks", "https://acme.zendesk.com": "zendesk", "DataDog": "datadog",
+    "quickbooks online": "quickbooks", "Intuit": "quickbooks", "Twitter": "x", "https://x.com/home": "x", "Meta": "facebook", "SP-API": "amazon-seller", "https://us-east-1.console.aws.amazon.com": "aws", "helpscout": "help-scout", "https://acme.zendesk.com": "zendesk", "DataDog": "datadog",
   };
   for (const [q, slug] of Object.entries(cases)) assert.equal(findGuide(q)?.slug, slug, q);
 });
