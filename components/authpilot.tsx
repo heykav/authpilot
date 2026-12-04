@@ -133,7 +133,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
                 <button className="ghost" onClick={signOut}>Sign out</button>
               </>
             )}
-            <span className="free-note">Free forever</span>
+            <span className="free-note">Free to use</span>
           </div>
         </div>
       </header>
@@ -143,8 +143,8 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
           <div className="hero-bg" aria-hidden="true"><div className="aurora"><i /><i /><i /></div><div className="grid-bg" /></div>
           <div className="container hero-inner">
             <p className="eyebrow rise" style={delay(0)}><span className="dot" aria-hidden="true" /> OAuth setup guides for AI agents</p>
-            <h1 id="page-title" className="rise" style={delay(1)}>Connect <span className="shine">any app.</span></h1>
-            <p className="sub rise" style={delay(2)}>Type an app. Get the steps, the wait, and what will block you — with sources.</p>
+            <h1 id="page-title" className="rise" style={delay(1)}>See what it takes to <span className="shine">connect an app.</span></h1>
+            <p className="sub rise" style={delay(2)}>Type an app. Get the steps, the wait and what will block you, with sources.</p>
 
             <SearchBox cards={cards} value={target} onChange={setTarget} onSubmit={(v) => submit(v)} running={Boolean(running)} placeholder={placeholder} style={delay(3)} />
 
@@ -171,13 +171,13 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
                 <div><dt>Provider guides</dt><dd><CountUp to={cards.length} /></dd></div>
                 <div><dt>Deep, multi-path guides</dt><dd><CountUp to={deep} /></dd></div>
                 <div><dt>With Composio-managed OAuth</dt><dd><CountUp to={managed} /></dd></div>
-                <div><dt>Concise-guide blockers quoted from the docs</dt><dd><CountUp to={quoted.sourced} /><small> / {quoted.total}</small></dd></div>
+                <div><dt>Starter-guide blockers quoted from the docs</dt><dd><CountUp to={quoted.sourced} /><small> / {quoted.total}</small></dd></div>
               </dl>
 
               <ProviderLibrary cards={cards} />
 
               <section aria-labelledby="how-title" className="reveal">
-                <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour — or six weeks</p></div>
+                <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour or six weeks</p></div>
                 <ol className="flow">
                   <li className="spot"><span>1</span><b>Provider OAuth app</b><small>Registered once with the provider: client ID, secret, consent screen, scopes. Some providers review it before strangers can use it.</small></li>
                   <li className="spot"><span>2</span><b>Your integration</b><small>The auth config your agent uses — Composio’s managed app, or your own when you need your brand, scopes or quota.</small></li>

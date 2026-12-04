@@ -8,6 +8,7 @@ export const composioUrl = (slug: string) => `https://docs.composio.dev/toolkits
 
 export const composioCatalog: Record<string, ComposioEntry> = {
   "google": {"toolkits": [{"slug": "gmail", "managed": true, "schemes": ["OAuth2", "S2S_OAUTH2"]}, {"slug": "googlecalendar", "managed": true, "schemes": ["OAuth2", "S2S_OAUTH2"]}, {"slug": "googledrive", "managed": true, "schemes": ["OAuth2", "S2S_OAUTH2"]}]},
+  "spotify": {"toolkits": [{"slug": "spotify", "managed": false, "schemes": ["OAuth2"]}]},
   "slack": {"toolkits": [{"slug": "slack", "managed": true, "schemes": ["OAuth2"]}]},
   "github": {"toolkits": [{"slug": "github", "managed": true, "schemes": ["OAuth2"]}]},
   "notion": {"toolkits": [{"slug": "notion", "managed": true, "schemes": ["OAuth2", "API Key"]}]},

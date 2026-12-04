@@ -20,7 +20,6 @@ export const portals: Record<string, { name: string; docs: string }> = {
   "paddle": { name: "Paddle", docs: "https://developer.paddle.com/api-reference/about/authentication/" },
   "postmark": { name: "Postmark", docs: "https://postmarkapp.com/developer/api/overview" },
   "soundcloud": { name: "SoundCloud", docs: "https://developers.soundcloud.com/docs/api/guide" },
-  "spotify": { name: "Spotify", docs: "https://developer.spotify.com/documentation/web-api/concepts/authorization" },
   "strava": { name: "Strava", docs: "https://developers.strava.com/docs/authentication/" },
   "teachable": { name: "Teachable", docs: "https://docs.teachable.com/docs/authentication" },
   "toast": { name: "Toast", docs: "https://doc.toasttab.com/doc/devguide/authentication.html" },

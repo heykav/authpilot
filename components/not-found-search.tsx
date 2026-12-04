@@ -8,5 +8,5 @@ import { SearchBox } from "./search-box";
 export function NotFoundSearch({ cards }: { cards: readonly GuideCard[] }) {
   const router = useRouter();
   const [value, setValue] = useState("");
-  return <SearchBox cards={cards} value={value} onChange={setValue} running={false} placeholder="Search 100 guides or any app" onSubmit={(v) => router.push(`/?investigate=${encodeURIComponent(v)}`)} />;
+  return <SearchBox cards={cards} value={value} onChange={setValue} running={false} placeholder={`Search ${cards.length} guides or any app`} onSubmit={(v) => router.push(`/?investigate=${encodeURIComponent(v)}`)} />;
 }

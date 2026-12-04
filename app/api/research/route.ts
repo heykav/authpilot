@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       }, { headers });
     }
 
-    // Daily cap, the only limit besides the burst limiter: 10 a day per network anonymously, 50 when signed in.
+    // Daily cap, the only limit besides the burst limiter: 30 a day per network anonymously, 50 when signed in.
     // The counter is an atomic upsert, so parallel requests cannot overshoot it.
     const db = cfEnv().QUOTA_DB;
     if (db) {

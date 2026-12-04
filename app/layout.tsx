@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { MotionLayer } from "@/components/motion";
 
-const title = "AuthPilot — How hard is it to connect an app via OAuth?";
+const title = "AuthPilot: what it takes to connect an app with OAuth";
 const description = "Type an app or paste its website to get a plain-language OAuth setup guide: difficulty, hands-on effort, approval waits, and what you or your AI agent must do. Free.";
 
 export const metadata: Metadata = {

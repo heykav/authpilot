@@ -35,6 +35,11 @@ export const keyFacts: Record<string, KeyFact[]> = {
  ],
  "dropbox": [
   {
+   "topic": "User cap",
+   "quote": "Your app then functions the same as any production status app except that it can only be linked with up to 500 total Dropbox users.",
+   "url": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide"
+  },
+  {
    "topic": "Testing",
    "quote": "You can enable a limited number of other accounts to also be connected to your app while it’s still in development mode.",
    "url": "https://www.dropbox.com/developers/reference/developer-guide"

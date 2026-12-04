@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { guides } from "@/lib/guides";
 
-export const alt = "AuthPilot — OAuth setup guides for AI agents";
+export const alt = "AuthPilot: OAuth setup guides for AI agents";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -16,7 +16,7 @@ export default function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ display: "flex", fontSize: 92, letterSpacing: -3 }}>Connect <span style={{ color: "#d8ff55", marginLeft: 24 }}>any app.</span></div>
-          <div style={{ fontSize: 34, color: "#9aa1a4" }}>OAuth setup guides for AI agents: steps, approval waits and blockers — with sources.</div>
+          <div style={{ fontSize: 34, color: "#9aa1a4" }}>OAuth setup guides for AI agents: steps, approval waits and blockers, with sources.</div>
         </div>
         <div style={{ display: "flex", gap: 40, fontSize: 28, color: "#9aa1a4" }}>
           <div style={{ display: "flex" }}>{`${guides.length} provider guides`}</div>

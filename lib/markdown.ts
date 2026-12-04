@@ -12,7 +12,7 @@ export function guideToMarkdown(g: Guide): string {
   const out: string[] = [
     `# ${g.name} OAuth setup guide`,
     `${g.summary}`,
-    `Source: ${SITE}/guides/${g.slug} · ${g.tier === "anchor" ? "Deep guide" : "Concise guide"} · ${g.category}`,
+    `Source: ${SITE}/guides/${g.slug} · ${g.tier === "anchor" ? "Deep guide" : "Starter guide"} · ${g.category}`,
     `## At a glance`,
     list([
       `**How hard:** ${g.difficulty}`,

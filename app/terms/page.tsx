@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
 
-export const metadata: Metadata = { title: "Terms — AuthPilot", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = { title: "Terms | AuthPilot", alternates: { canonical: "/terms" } };
 
 export default function Terms() {
   return (

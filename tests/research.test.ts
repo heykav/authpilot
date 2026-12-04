@@ -183,7 +183,8 @@ test("an affiliate 'Partner Program' menu link is not provider review (the Kajab
   });
   const r = await investigate("https://acme.com", { fetcher, ai: null });
   assert.notEqual(r.difficulty.value, "Hard");
-  assert.doesNotMatch(r.found, /review/i);
+  assert.doesNotMatch(r.found, /rules are mentioned|provider sign-off/i, "review is not claimed");
+  assert.match(r.found, /Not confirmed on the pages we read:.*whether apps need review/, "it says what it couldn't confirm");
   assert.ok(!r.youDo.some((s) => /review/i.test(s)), "no review step without a review sentence");
   assert.ok(!r.trace.find((t) => /review, approval/.test(t.step))!.found);
   assert.ok(!r.sources.some((s) => s.mentions.includes("review or approval")));
@@ -213,4 +214,15 @@ test("a guessed address with nothing on it says it may be the wrong site", async
   const fetcher = site({ "intranet.com/": html("Intranet", "<p>Welcome to our company page about intranets and teamwork.</p>") });
   const r = await investigate("intranet", { fetcher, ai: null });
   assert.match(r.found, /may not be the app you meant/);
+});
+
+test("keys or tokens without OAuth on the page is 'couldn't confirm', never a guessed Easy (the Eventbrite miss)", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<a href="/developers/api">API</a>`),
+    "acme.com/developers/api": html("Acme API", "<p>Create an API key in your account settings and send it in the Authorization header with every request.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.equal(r.difficulty.value, "Unknown");
+  assert.match(r.found, /couldn’t confirm whether it also offers OAuth/);
+  assert.ok(!r.youDo.some((s) => /there may be no app/.test(s)));
 });

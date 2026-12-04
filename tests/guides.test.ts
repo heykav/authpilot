@@ -9,12 +9,12 @@ const anchors = guides.filter((g) => g.tier === "anchor");
 const concise = guides.filter((g) => g.tier === "concise");
 const hostname = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
-test("library has exactly 100 guides: 6 anchors + 94 concise", () => {
-  assert.equal(guides.length, 100);
+test("library has exactly 101 guides: 6 anchors + 95 concise", () => {
+  assert.equal(guides.length, 101);
   assert.deepEqual(anchors.map((g) => g.slug), ["google", "slack", "github", "notion", "microsoft", "salesforce"]);
-  assert.equal(concise.length, 94);
-  assert.equal(new Set(guides.map((g) => g.slug)).size, 100, "slugs unique");
-  assert.equal(new Set(guides.map((g) => g.name.toLowerCase())).size, 100, "names unique");
+  assert.equal(concise.length, 95);
+  assert.equal(new Set(guides.map((g) => g.slug)).size, 101, "slugs unique");
+  assert.equal(new Set(guides.map((g) => g.name.toLowerCase())).size, 101, "names unique");
   for (const g of guides) assert.match(g.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, g.slug);
 });
 

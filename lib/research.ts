@@ -156,6 +156,24 @@ function candidateLinks(html: string, baseUrl: string, site: string): string[] {
   return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([u]) => u);
 }
 
+/** Links whose address or link text points at app review, go-live or access rules ("App Review", "Go live", "Production"). */
+const REVIEW_LINK = /review|approv|verif|go-?live|production|publish|distribut|marketplace|app-?store|commercial|access[-_ ]?(tier|level)|trial|quota|launch|certif/i;
+export function reviewLinks(html: string, baseUrl: string, site: string): string[] {
+  const found = new Map<string, number>();
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#\s]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
+    let link: URL;
+    try { link = new URL(m[1], baseUrl); } catch { continue; }
+    if (!/^https?:$/.test(link.protocol) || !sameSite(link.hostname, site)) continue;
+    const text = m[2].replace(/<[^>]+>/g, " ");
+    const path = link.pathname.toLowerCase();
+    const score = (REVIEW_LINK.test(path) ? 2 : 0) + (REVIEW_LINK.test(text) ? 1 : 0) + (/developer|docs?|api|platform/.test(link.hostname + path) ? 1 : 0);
+    if (score < 2 || /blog|news|press|careers|pricing|login|signin|signup/.test(path)) continue;
+    link.search = ""; link.hash = "";
+    found.set(link.toString(), Math.max(found.get(link.toString()) || 0, score));
+  }
+  return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([u]) => u);
+}
+
 /* ---------- deterministic scan ---------- */
 
 const patterns = {
@@ -172,15 +190,32 @@ const firstPage = (re: RegExp, pages: Page[]) => pages.find((p) => re.test(p.tex
 // Review and security requirements only count when a real prose sentence about apps or integrations states them.
 // A bare "Partner Program" menu link or a marketing line ("our approval process") must not make an app look harder.
 const DEV_CONTEXT = /\b(apps?|applications?|integrations?|developers?|api|oauth|client|scopes?|permissions?)\b/i;
-export function proseMatch(re: RegExp, pages: Page[]): { page: Page; quote: string } | null {
+export function proseMatch(re: RegExp, pages: Page[], accept: (quote: string) => boolean = () => true): { page: Page; quote: string } | null {
   for (const page of pages) {
     for (const m of page.text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`))) {
       const quote = proseSentence(page.text, m.index ?? 0);
-      if (quote && DEV_CONTEXT.test(quote)) return { page, quote };
+      if (quote && DEV_CONTEXT.test(quote) && accept(quote)) return { page, quote };
     }
   }
   return null;
 }
+
+// A review counts as a requirement only when the sentence says so. "We strongly recommend you submit your app to the
+// App Directory" (Asana) or "Create your Marketplace listing" (Atlassian) describe an optional listing, not a gate.
+const OPTIONAL = /\b(recommend|optional(ly)?|if you (want|wish|choose|decide|plan|submit|list|publish)|you (can|may) (also )?(choose|opt|decide)|consider|(apps?|integrations?) (submitted|listed|published) (for|to|in))\b/i;
+const LISTING_ONLY = /^(?![\s\S]*\b(app review|verification|review process|approval process)\b)[\s\S]*\b(marketplace|app (directory|store)|listing|publish)/i;
+const OBLIGATION = /\b(must|(is|are|be) required|required (to|for|before)|requires (your|an?|the) (app|integration|application)|need to|needs to|have to|has to|before (you|your|it|they|users?|people|customers?) (can|may|are able)|only after|until (it|your|the) (app|integration)|cannot|can't|can not)\b/i;
+export const requiredReview = (quote: string) => !OPTIONAL.test(quote) && (!LISTING_ONLY.test(quote) || OBLIGATION.test(quote));
+// On a page that calls directory listing optional, its other review sentences describe that listing too
+// ("Once your app has been submitted ... the review process will begin"), so they need explicit obligation wording.
+const optionalListingPage = (p: Page) => Boolean(proseMatch(patterns.review, [p], (q) => OPTIONAL.test(q)));
+export const reviewMatch = (pages: Page[]) => {
+  for (const p of pages) {
+    const hit = proseMatch(patterns.review, [p], optionalListingPage(p) ? (q) => requiredReview(q) && OBLIGATION.test(q) : requiredReview);
+    if (hit) return hit;
+  }
+  return null;
+};
 
 const nuancePatterns: { topic: string; re: RegExp; blocker: boolean; context?: RegExp }[] = [
   { topic: "Provider review", re: patterns.review, blocker: true },
@@ -230,7 +265,9 @@ export function findNuances(pages: Page[], limit = 8): Nuance[] {
         if (!quote || out.some((o) => o.quote === quote)) continue;
         if (n.blocker && !DEV_CONTEXT.test(quote)) continue;
         if (n.context && !n.context.test(quote)) continue;
-        out.push({ topic: n.topic, quote, url: page.url, blocker: n.blocker });
+        // An optional directory listing is worth knowing about, but it is not a gate on connecting users.
+        const optional = n.topic === "Provider review" && !requiredReview(quote);
+        out.push({ topic: optional ? "Optional listing" : n.topic, quote, url: page.url, blocker: n.blocker && !optional });
         break found;
       }
     }
@@ -378,11 +415,18 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     pages = dedupe([...pages, ...docs.map((r) => r.page), ...more.map((r) => r.page)]);
   }
 
+  // Third pass: review rules usually live on their own page ("App Review", "Go live", "Production access"), so follow
+  // up to three links that point there from the pages already read.
+  const readUrls = new Set(pages.map((p) => p.url));
+  const reviewTargets = [...new Set([home, ...first, ...followed].flatMap((r) => reviewLinks(r.html, r.page.url, site).slice(0, 4)))].filter((l) => !readUrls.has(l)).slice(0, 3);
+  const reviewReads = (await Promise.all(reviewTargets.map((l) => readPage(fetcher, l, 6000)))).filter((r) => r !== null);
+  pages = dedupe([...pages, ...reviewReads.map((r) => r.page)]);
+
   // Deterministic facts first — they stay valid even if the AI step is skipped or rejected.
   const oauth = has("oauth", pages);
   const apiKey = has("apiKey", pages);
   const register = has("register", pages);
-  const reviewHit = proseMatch(patterns.review, pages);
+  const reviewHit = reviewMatch(pages);
   let review = Boolean(reviewHit);
   const heavy = Boolean(proseMatch(patterns.heavy, pages));
   const stated = findStatedWait(pages);
@@ -403,10 +447,13 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
 
   const authFound = oauth || apiKey;
   const name = portal ?? displayName(home.page.title, finalHost);
-  const difficulty: Difficulty = !authFound ? "Unknown" : review && (heavy || stated) ? "Hard" : review ? "Moderate" : oauth && register ? "Easy" : apiKey && !oauth ? "Easy" : "Moderate";
+  // "Easy" needs positive evidence (OAuth plus app registration on the pages). Seeing only API keys or tokens doesn't
+  // prove there is no OAuth, so that case is "couldn't confirm", never a guessed "Easy".
+  const keysOnly = apiKey && !oauth;
+  const difficulty: Difficulty = !authFound || keysOnly ? "Unknown" : review && (heavy || stated) ? "Hard" : review ? "Moderate" : register ? "Easy" : "Moderate";
   const effort = { Easy: "About 30–90 minutes", Moderate: "About 1–3 hours", Hard: "Half a day or more", Unknown: "Can’t tell yet" }[difficulty];
 
-  const reviewsOn = (p: Page) => Boolean(proseMatch(patterns.review, [p])) || aiFacts?.reviewQuote?.url === p.url;
+  const reviewsOn = (p: Page) => Boolean(reviewMatch([p])) || aiFacts?.reviewQuote?.url === p.url;
   const authPages = pages.filter((p) => patterns.oauth.test(p.text) || patterns.apiKey.test(p.text) || reviewsOn(p));
   const sources: Source[] = authPages.map((p) => ({
     label: p.title.length > 70 ? `${p.title.slice(0, 67)}…` : p.title,
@@ -422,7 +469,9 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
       ? `${name} appears to let apps connect to users’ accounts with OAuth.${register ? " Its public pages mention creating an app and getting client credentials." : ""}${review ? " The pages also mention review or approval rules, so expect some provider sign-off." : " We didn’t see a review step on the pages we read."}`
       : oauth
         ? `${name} mentions both OAuth and API keys, so the right route depends on whether your users connect their own accounts.${review ? " Review or approval rules are mentioned." : ""}`
-        : `${name} mentions API keys or access tokens but no OAuth on the pages we read, so you may not need to register an OAuth app at all.`;
+        : `${name}’s pages mention API keys or access tokens, but we couldn’t confirm whether it also offers OAuth for connecting users’ accounts. Its authentication docs may be on a page we couldn’t read (many docs need JavaScript or a login).`;
+  const unconfirmed = [!register && "how to register an app", !review && "whether apps need review", !stated && "how long any review takes"].filter(Boolean) as string[];
+  const foundText = authFound && unconfirmed.length ? `${found} Not confirmed on the pages we read: ${unconfirmed.join(", ")}.` : found;
 
   const nuances = findNuances(pages);
   const topics = new Set(nuances.map((n) => n.topic));
@@ -447,6 +496,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     portal ? `Started at ${portal}’s official developer docs (a known address, not a guess)` : guessedFromName ? `Guessed the website ${host} from the name you typed` : `Opened ${host}`,
     `Read ${pages.length} public page${pages.length === 1 ? "" : "s"} and looked for OAuth, app setup and review rules`,
     ...(secondPass ? ["Found nothing on the first pass, so also tried the usual developer-docs addresses"] : []),
+    ...(reviewReads.length ? [`Followed ${reviewReads.length} link${reviewReads.length === 1 ? "" : "s"} about app review, go-live or access rules`] : []),
     ...(nuances.length ? [`Quoted ${nuances.length} requirement${nuances.length === 1 ? "" : "s"} word for word from those pages`] : []),
     stated ? "Found a stated review time on a page and quoted it" : "Looked for a published review time and found none",
     deps.ai ? (aiFacts ? "Asked an AI model to double-check; kept only what it quoted from the pages" : "Asked an AI model to double-check; its answer didn’t hold up, so we used the page scan alone") : "Used a plain page scan (the AI double-check isn’t available here)",
@@ -457,7 +507,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     : [
         oauth || register
           ? `Sign in to ${name}’s developer area and create the app (an agent shouldn’t hold your password)`
-          : `Have each customer create an API key in their own ${name} account — there may be no app to register`,
+          : `Check ${name}’s developer docs for an OAuth option before choosing API keys (the pages we read only mention keys or tokens)`,
         ...(register ? ["Accept the provider’s developer terms yourself — that’s the account owner’s decision"] : []),
         ...(oauth || topics.has("Scopes") ? ["Choose the smallest set of permissions your agent really needs"] : []),
         ...(review ? ["Submit the app for the provider’s review before people outside your own account connect"] : []),
@@ -480,7 +530,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     target: url.toString(),
     guessedFromName,
     investigatedAt: (deps.now?.() ?? new Date()).toISOString(),
-    found,
+    found: foundText,
     difficulty: { value: difficulty, label: authFound ? "estimate" : "unknown" },
     effort: { value: effort, label: authFound ? "estimate" : "unknown" },
     wait: stated

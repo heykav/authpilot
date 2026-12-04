@@ -12,7 +12,7 @@ export const generateStaticParams = () => guides.map((g) => ({ slug: g.slug }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = guideBySlug((await params).slug);
   if (!guide) return {};
-  const title = `${guide.name} OAuth setup guide — AuthPilot`;
+  const title = `${guide.name} OAuth setup guide | AuthPilot`;
   const url = `/guides/${guide.slug}`;
   return {
     title,

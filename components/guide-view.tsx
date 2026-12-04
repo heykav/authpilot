@@ -52,7 +52,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
         <section className="guide-hero">
           <AppIcon slug={guide.slug} initials={guide.initials} accent={guide.accent} size="large" />
           <div>
-            <span className="kicker">{concise ? "Concise guide" : "Deep guide"} · {guide.category}{test && <> · <span className="tested-pill"><FlaskConical aria-hidden="true" /> Field-tested {test.date}</span></>}</span>
+            <span className="kicker">{concise ? "Starter guide" : "Deep guide"} · {guide.category}{test && <> · <span className="tested-pill"><FlaskConical aria-hidden="true" /> Field-tested {test.date}</span></>}</span>
             <h1>{guide.name} OAuth</h1>
             <p>{guide.summary}</p>
           </div>

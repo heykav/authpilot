@@ -27,12 +27,12 @@ test("typos suggest the guide; exact names and Teams open it", () => {
 });
 
 test("well-known apps outside the library start at their official docs, not a .com guess", () => {
-  assert.equal(portalFor("Spotify")?.name, "Spotify");
-  const t = normalizeTarget("spotify");
+  assert.equal(portalFor("YouTube")?.name, "YouTube");
+  const t = normalizeTarget("youtube");
   assert.equal(t.guessedFromName, false);
-  assert.equal(t.url.hostname, "developer.spotify.com");
+  assert.equal(t.url.hostname, "developers.google.com");
   for (const p of Object.values(portals)) assert.match(p.docs, /^https:\/\//);
-  assert.equal(resolveQuery(guides, "spotify").kind, "typo", "spotify looks like shopify, which is why portals are checked first");
+  assert.equal(slugOf(resolveQuery(guides, "spotify")), "spotify", "an exact name beats the shopify look-alike");
 });
 
 test("junk sentences never become quotes", () => {
@@ -44,14 +44,13 @@ test("junk sentences never become quotes", () => {
   assert.equal(fees.some((n) => n.topic === "Scopes"), false, "‘scope of fees’ is not an OAuth scope");
 });
 
-test("all 100 guides have a self-hosted official icon", () => {
-  assert.equal(guides.length, 100);
-  for (const g of guides) {
+test("every guide has a self-hosted official icon", () => {
+    for (const g of guides) {
     const src = logoFor(g.slug);
     assert.ok(src, `${g.slug} has no logo`);
     assert.ok(existsSync(`public${src}`), `${src} missing`);
   }
-  assert.equal(Object.keys(logos).length, 100);
+  assert.equal(Object.keys(logos).length, guides.length);
 });
 
 test("key facts are full sentences from https pages of the provider", async () => {
@@ -71,4 +70,12 @@ test("key facts are full sentences from https pages of the provider", async () =
 test("abbreviations like e.g. do not cut a quote mid-sentence", () => {
   const t = "Intro text here. For public clients (e.g. desktop or mobile apps) you can use the authorization code with PKCE. Next.";
   assert.equal(proseSentence(t, t.indexOf("PKCE")), "For public clients (e.g. desktop or mobile apps) you can use the authorization code with PKCE.");
+});
+
+test("Spotify carries its real blockers, each quoted from Spotify's docs", () => {
+  const g = guides.find((x) => x.slug === "spotify")!;
+  assert.equal(g.difficulty, "Hard");
+  assert.equal(g.composio.kind, "own-app");
+  assert.match(g.wait, /approval/i);
+  for (const t of ["Five-user development mode", "Premium required", "Extended quota review (organizations only)"]) assert.ok(g.blockers.find((b) => b.title === t)?.source, t);
 });
