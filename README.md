@@ -53,6 +53,16 @@ No secrets are required for the implemented slice. If this is extended with sear
 - Browser-local persistence is sufficient for the take-home slice but not multi-device collaboration. A production version would use D1/Postgres with authenticated workspaces and immutable evidence snapshots.
 - The repository and production deployment depend on valid GitHub and Cloudflare sessions; no credential is included here.
 
+## Product roadmap
+
+The next releases are intentionally sequenced around developer value rather than feature count:
+
+1. **Identity after value:** allow one anonymous investigation, then require real Google sign-in to continue, save guides and sync history. Reviewer accounts receive a transparent test bypass. This is planned, not implemented, because no Google OAuth credentials were available.
+2. **Approval packet generator:** turn a finished guide into provider-ready scope justifications, demo-video checklist, privacy-policy requirements and reviewer notes.
+3. **Scope-change impact diff:** show which approval, security-assessment and reconnection steps change when a developer adds or removes a scope.
+4. **Evidence freshness monitor:** re-check first-party sources and flag guides when provider requirements change.
+5. **Composio handoff:** create or update the matching auth config only after a human reviews the generated plan.
+
 ## Evidence and research notes
 
 Primary sources encoded in the product include Composio authentication docs, Google OAuth verification requirements/FAQ, Slack distribution and app-approval documentation, GitHub OAuth organization approval documentation, and Notion authorization documentation. Product estimates are labelled as estimates and are not provider SLAs.
