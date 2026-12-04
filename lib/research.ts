@@ -42,11 +42,11 @@ const MAX_HTML = 400_000;
 const blockedSuffix = /\.(local|localhost|internal|lan|home|corp|intranet)$/i;
 
 export function assertPublicHost(url: URL) {
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
   if (!["http:", "https:"].includes(url.protocol)) throw new ResearchError("Only website addresses (http or https) can be checked.");
   if (url.username || url.password) throw new ResearchError("Addresses with a username or password are not allowed.");
   if (url.port && !["80", "443"].includes(url.port)) throw new ResearchError("Only standard web ports can be checked.");
-  const looksPrivate = !host.includes(".") || host.includes(":") || /^\d+(\.\d+){0,3}$/.test(host) || blockedSuffix.test(host);
+  const looksPrivate = !host.includes(".") || host.includes(":") || /^[\d.]+$/.test(host) || /^(0x[0-9a-f]+\.?)+$/i.test(host) || blockedSuffix.test(host) || host === "localhost" || host.endsWith(".localhost");
   if (looksPrivate) throw new ResearchError("That doesn’t look like a public website. Try the app’s name or its public website address.");
 }
 
@@ -82,13 +82,46 @@ export const htmlToText = (html: string) =>
   decode(html.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|svg|nav|header|footer|template)\b[\s\S]*?<\/\1>/gi, " ").replace(/<\/(p|li|h[1-6]|div|tr|dt|dd)>/gi, ". ").replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ").replace(/(\.\s*){2,}/g, ". ").replace(/([!?:])\s*\.\s/g, "$1 ").trim();
 
+const MAX_REDIRECTS = 5;
+
+/** Reads at most `limit` bytes so a huge page can't exhaust memory. */
+async function readLimited(res: Response, limit: number): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, limit);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (size < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.byteLength;
+  }
+  await reader.cancel().catch(() => undefined);
+  const all = new Uint8Array(Math.min(size, limit));
+  let offset = 0;
+  for (const c of chunks) { const part = c.subarray(0, all.length - offset); all.set(part, offset); offset += part.length; if (offset >= all.length) break; }
+  return new TextDecoder().decode(all);
+}
+
+/** Follows redirects by hand so every hop — not just the last — must be a public website. */
+async function fetchPublic(fetcher: Fetcher, start: string, signal: AbortSignal): Promise<{ res: Response; url: URL }> {
+  let current = new URL(start);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    assertPublicHost(current);
+    const res = await fetcher(current.toString(), { redirect: "manual", headers: { "user-agent": UA, accept: "text/html" }, signal });
+    const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!location) return { res, url: new URL(res.url || current.toString()) };
+    current = new URL(location, current);
+  }
+  throw new ResearchError("Too many redirects.");
+}
+
 async function readPage(fetcher: Fetcher, url: string, timeoutMs: number): Promise<{ page: Page; html: string } | null> {
   try {
-    const res = await fetcher(url, { redirect: "follow", headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(timeoutMs) });
-    const finalUrl = new URL(res.url || url);
+    const { res, url: finalUrl } = await fetchPublic(fetcher, url, AbortSignal.timeout(timeoutMs));
     assertPublicHost(finalUrl);
     if (!res.ok || !(res.headers.get("content-type") || "").includes("text/html")) return null;
-    const html = (await res.text()).slice(0, MAX_HTML);
+    const html = await readLimited(res, MAX_HTML);
     const title = decode(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] || "").trim() || finalUrl.hostname;
     return { page: { url: finalUrl.toString(), title, text: htmlToText(html) }, html };
   } catch {

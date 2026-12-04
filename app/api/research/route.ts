@@ -6,6 +6,20 @@ import { investigate, ResearchError, type AiRunner } from "@/lib/research";
 
 const Input = z.object({ target: z.string().trim().min(2).max(300) });
 type AiBinding = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
+type RateLimiter = { limit: (opts: { key: string }) => Promise<{ success: boolean }> };
+const MAX_BODY = 2048;
+
+/** Cloudflare rate-limit binding, keyed by client IP. Absent locally, where nothing is limited. */
+async function allowed(request: NextRequest): Promise<boolean> {
+  try {
+    const { env } = getCloudflareContext() as unknown as { env: { RESEARCH_LIMITER?: RateLimiter } };
+    if (!env.RESEARCH_LIMITER) return true;
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    return (await env.RESEARCH_LIMITER.limit({ key: ip })).success;
+  } catch {
+    return true;
+  }
+}
 
 // Workers AI free allocation. Absent locally and in plain `next dev`: the deterministic scan is used instead.
 function workersAi(): AiRunner | null {
@@ -29,11 +43,16 @@ function workersAi(): AiRunner | null {
 
 export async function POST(request: NextRequest) {
   const headers = { "cache-control": "no-store" };
-  // Hook for real per-account limits once Google sign-in exists. Today every caller is anonymous and the
-  // "one free check" rule is enforced only in the browser (see README: soft limit, not abuse protection).
+  // Abuse protection is the per-IP rate limit below. The "one free check, then sign in" rule is a soft, browser-side nudge.
   await getSession(request);
+  if (!(await allowed(request))) return NextResponse.json({ error: "Too many checks in a short time. Please wait a minute and try again." }, { status: 429, headers: { ...headers, "retry-after": "60" } });
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return NextResponse.json({ error: "Request too large." }, { status: 413, headers });
   try {
-    const parsed = Input.safeParse(await request.json().catch(() => null));
+    const raw = await request.text();
+    if (raw.length > MAX_BODY) return NextResponse.json({ error: "Request too large." }, { status: 413, headers });
+    let body: unknown = null;
+    try { body = JSON.parse(raw); } catch { body = null; }
+    const parsed = Input.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: "Enter an app name or a website address." }, { status: 400, headers });
     const report = await investigate(parsed.data.target, { ai: workersAi() });
     return NextResponse.json(report, { headers });

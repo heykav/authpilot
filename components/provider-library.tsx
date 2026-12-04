@@ -22,7 +22,7 @@ export function ProviderLibrary() {
   const compact = !expanded && !filtering;
 
   return (
-    <section aria-labelledby="library-title" className="library">
+    <section aria-labelledby="library-title" className="library reveal">
       <div className="section-title">
         <h2 id="library-title">{guides.length} source-backed provider guides</h2>
         <p>{anchors} deep guides with several setup paths, {guides.length - anchors} concise guides with official links.</p>
@@ -46,9 +46,9 @@ export function ProviderLibrary() {
       {matches.length === 0 ? (
         <p className="card muted pad-card">No provider matches that filter. Use the box above to check any app live.</p>
       ) : compact ? (
-        <div className="card-grid">
+        <div className="card-grid stagger">
           {matches.slice(0, COMPACT).map((g) => (
-            <Link key={g.slug} className="card app-card" href={`/guides/${g.slug}`}>
+            <Link key={g.slug} className="card app-card spot" href={`/guides/${g.slug}`}>
               <span className="card-top">
                 <span className="app-icon" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
                 <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>

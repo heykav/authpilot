@@ -29,7 +29,7 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
       {report.nuances.length > 0 && (
         <section aria-labelledby="r-req">
           <h3 id="r-req" className="kicker">Requirements and nuances · quoted from the docs</h3>
-          <ul className="nuances">
+          <ul className="nuances stagger">
             {report.nuances.map((n) => (
               <li key={n.topic} className={n.blocker ? "blocker" : ""}>
                 <span className="topic">{n.blocker && <CircleAlert aria-hidden="true" />}{n.topic}</span>
@@ -43,7 +43,7 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
 
       <section aria-labelledby="r-trace">
         <h3 id="r-trace" className="kicker">What the agent tried</h3>
-        <ol className="trace">
+        <ol className="trace stagger">
           {report.trace.map((t) => (
             <li key={t.step} className={t.found ? "found" : "missing"}>
               {t.found ? <Check aria-hidden="true" /> : <X aria-hidden="true" />}
@@ -54,14 +54,10 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
         </ol>
       </section>
 
-      <div className="columns">
+      <div className="columns two">
         <section aria-labelledby="r-next">
           <h3 id="r-next" className="kicker">What to do next</h3>
           <ol className="steps">{report.next.map((s) => <li key={s}>{s}</li>)}</ol>
-        </section>
-        <section aria-labelledby="r-did">
-          <h3 id="r-did" className="kicker">What AuthPilot did</h3>
-          <ul className="ticks">{report.agentDid.map((s) => <li key={s}><Check aria-hidden="true" />{s}</li>)}</ul>
         </section>
         <section aria-labelledby="r-you">
           <h3 id="r-you" className="kicker">What you’ll need to do</h3>

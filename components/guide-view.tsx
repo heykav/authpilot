@@ -34,8 +34,8 @@ export default function GuideView({ guide }: { guide: Guide }) {
         <Link className="ghost" href="/">← All apps</Link>
         <Brand />
         <div className="nav-actions">
-          <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy as Markdown</>}</button>
-          <button className="ghost accent" onClick={copy}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+          <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy Markdown</>}</button>
+          <button className="ghost accent" onClick={copy}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy link</>}</button>
         </div>
       </header>
       {copied === "failed" && <p className="muted center" role="status">Couldn’t copy automatically. Copy the address from your browser’s address bar, or open /api/guides/{guide.slug}/markdown.</p>}
@@ -51,7 +51,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
           <div className="badge"><ShieldCheck aria-hidden="true" />{concise ? <><b>{officialLinks} official {officialLinks === 1 ? "source" : "sources"}</b><small>{verified ? "checked live" : "linked, not machine-checked"}</small></> : <><b>{verified + tested} of {guide.evidence.length}</b><small>{tested ? "claims tested by us or from official sources" : "claims from official sources"}</small></>}</div>
         </section>
 
-        <dl className="stats four">
+        <dl className="stats four stagger">
           <div><dt>How hard</dt><dd>{guide.difficulty}</dd></div>
           <div><dt>Your active effort</dt><dd>{guide.effort}</dd></div>
           <div><dt>Wait for approval</dt><dd>{guide.wait}</dd></div>
@@ -59,27 +59,36 @@ export default function GuideView({ guide }: { guide: Guide }) {
           <div><dt>Composio managed auth</dt><dd>{guide.managed ? "Available" : "Check catalog"}</dd></div>
         </dl>
 
-        <section className="callout"><Sparkles aria-hidden="true" /><div><small>Recommended start</small><b>{guide.decision}</b></div></section>
+        <section className="callout pop"><Sparkles aria-hidden="true" /><div><small>Recommended start</small><b>{guide.decision}</b></div></section>
 
-        <section aria-labelledby="g-own">
-          <h2 id="g-own">Do you need your own {guide.name} OAuth app?</h2>
-          <p className="muted">Three pieces connect: the <b>provider OAuth app</b> (client ID, secret, consent screen, any review) → <b>your integration</b> (the auth config that uses it) → <b>each user’s connection</b> (their consent and tokens). You only register an app if you can’t borrow one.</p>
-          <div className="own-grid">
-            <div className={`own-card${guide.managed ? " pick" : ""}`}>
-              <small>{guide.managed ? "Listed as available" : `Check Composio’s catalog for ${guide.name}`}</small>
-              <b>Use Composio-managed auth</b>
-              <p>Composio’s own OAuth app handles the provider side, so there is nothing to register or get reviewed. Users see Composio’s app on the consent screen. Best for prototypes and standard scopes.</p>
-            </div>
-            <div className="own-card">
-              <small>This guide</small>
-              <b>Bring your own OAuth app</b>
-              <p>You register an app with {guide.name}: users see your brand, you control scopes and quota, and you own any review. Then add its client ID and secret to a custom auth config.</p>
-            </div>
+        <section aria-labelledby="g-path">
+          <h2 id="g-path">Pick your situation</h2>
+          <p className="muted">{guide.scopeNote}</p>
+          <div className="path-tabs" role="group" aria-label="Situation">
+            {guide.paths.map((p, i) => (
+              <button key={p.label} aria-pressed={i === path} className={i === path ? "active" : ""} onClick={() => setPath(i)}>{p.label}<small>{p.when}</small></button>
+            ))}
           </div>
+          <p className="progress" aria-live="polite">{doneCount} of {steps.length} steps done · saved in this browser</p>
+          <ul className="checklist stagger" key={path}>
+            {steps.map((step, i) => {
+              const key = `${guide.slug}-${path}-${i}`;
+              const done = Boolean(completed[key]);
+              return (
+                <li key={key}>
+                  <button className={done ? "done" : ""} aria-pressed={done} onClick={() => toggle(key)}>
+                    <span className="num" aria-hidden="true">{done ? <Check /> : i + 1}</span>
+                    <b>{step.text}</b>
+                    <small className={step.human ? "human" : ""}>{step.human ? <><UserRound aria-hidden="true" /> You do this</> : "An agent can prepare or check this"}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </section>
 
         {test && (
-          <section aria-labelledby="g-test" className="panel field-test">
+          <section aria-labelledby="g-test" className="panel field-test reveal">
             <h2 id="g-test"><FlaskConical aria-hidden="true" /> We tried it · {test.date}</h2>
             <p><b>Goal:</b> {test.goal}</p>
             <p className="outcome"><b>Outcome:</b> {test.outcome}</p>
@@ -100,33 +109,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </section>
         )}
 
-        <section aria-labelledby="g-path">
-          <h2 id="g-path">Pick your situation</h2>
-          <p className="muted">{guide.scopeNote}</p>
-          <div className="path-tabs" role="group" aria-label="Situation">
-            {guide.paths.map((p, i) => (
-              <button key={p.label} aria-pressed={i === path} className={i === path ? "active" : ""} onClick={() => setPath(i)}>{p.label}<small>{p.when}</small></button>
-            ))}
-          </div>
-          <p className="progress" aria-live="polite">{doneCount} of {steps.length} steps done · saved in this browser</p>
-          <ul className="checklist">
-            {steps.map((step, i) => {
-              const key = `${guide.slug}-${path}-${i}`;
-              const done = Boolean(completed[key]);
-              return (
-                <li key={key}>
-                  <button className={done ? "done" : ""} aria-pressed={done} onClick={() => toggle(key)}>
-                    <span className="num" aria-hidden="true">{done ? <Check /> : i + 1}</span>
-                    <b>{step.text}</b>
-                    <small className={step.human ? "human" : ""}>{step.human ? <><UserRound aria-hidden="true" /> You do this</> : "An agent can prepare or check this"}</small>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section aria-labelledby="g-block">
+        <section aria-labelledby="g-block" className="reveal">
           <h2 id="g-block">What usually goes wrong</h2>
           <p className="muted">Sort these out before you promise a launch date.</p>
           <div className="blockers">
@@ -136,8 +119,27 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </div>
         </section>
 
-        <section aria-labelledby="g-src" className="panel">
-          <h2 id="g-src">Sources and how sure we are</h2>
+        <section aria-labelledby="g-own" className="reveal">
+          <h2 id="g-own">Do you need your own {guide.name} OAuth app?</h2>
+          <p className="muted">Three pieces connect: the <b>provider OAuth app</b> (client ID, secret, consent screen, any review) → <b>your integration</b> (the auth config that uses it) → <b>each user’s connection</b> (their consent and tokens). You only register an app if you can’t borrow one.</p>
+          <div className="own-grid">
+            <div className={`own-card${guide.managed ? " pick" : ""}`}>
+              <small>{guide.managed ? "Listed as available" : `Check Composio’s catalog for ${guide.name}`}</small>
+              <b>Use Composio-managed auth</b>
+              <p>Composio’s own OAuth app handles the provider side, so there is nothing to register or get reviewed. Users see Composio’s app on the consent screen. Best for prototypes and standard scopes.</p>
+            </div>
+            <div className="own-card">
+              <small>This guide</small>
+              <b>Bring your own OAuth app</b>
+              <p>You register an app with {guide.name}: users see your brand, you control scopes and quota, and you own any review. Then add its client ID and secret to a custom auth config.</p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="g-src" className="reveal">
+          <details className="sources-box">
+          <summary><h2 id="g-src">Sources and how sure we are · {guide.evidence.length}</h2></summary>
+          <div>
           <p className="muted">{concise ? `${officialLinks} official ${officialLinks === 1 ? "link" : "links"}. ${verified ? "Pages marked “From official source” were fetched live and discuss authorization." : "These pages were not machine-checked, so treat the steps as a starting point and confirm them in the docs."} Effort and difficulty are our estimates; no approval timeline is claimed.` : `${tested ? `${tested} ${tested === 1 ? "claim was" : "claims were"} tested by us first-hand; ` : ""}${verified} of ${guide.evidence.length} come straight from the provider’s own pages. The rest are our estimates and are labelled.`}</p>
           <ul className="evidence">
             {guide.evidence.map((e) => (
@@ -150,6 +152,8 @@ export default function GuideView({ guide }: { guide: Guide }) {
               </li>
             ))}
           </ul>
+          </div>
+          </details>
         </section>
       </main>
     </div>

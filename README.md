@@ -85,10 +85,11 @@ No secret is required. In plain `next dev` / `next start` there is no Workers AI
 
 ## Deployment (exact behavior)
 
-- Target: Cloudflare Workers via OpenNext. `wrangler.toml` declares the worker `authpilot`, static assets from `.open-next/assets`, the `AI` binding (`[ai] binding = "AI"`), observability, and a custom-domain route for `authpilot.krishnaanubhav.com`.
-- `npm run preview` builds and previews locally with Wrangler; `npm run deploy` builds and deploys. Both need a valid, logged-in Wrangler/Cloudflare session. Nothing was deployed or created as part of this change.
+- Target: Cloudflare Workers via OpenNext. `wrangler.toml` declares the worker `authpilot`, static assets from `.open-next/assets`, the `AI` binding (`[ai] binding = "AI"`), a `RESEARCH_LIMITER` rate-limit binding (10 requests / 60 s per IP), observability, and a custom-domain route for `authpilot.krishnaanubhav.com`.
+- `npm run preview` builds and previews locally with Wrangler; `npm run deploy` builds and deploys. Both need a valid, logged-in Wrangler/Cloudflare session.
 - Workers AI usage is billed against the account’s free daily allocation; beyond it calls fail and the deterministic report is used.
-- The live check is an open endpoint with no server-side rate limit (see the soft-limit note above).
+- The live check is rate-limited per IP by Cloudflare (approximate, per data center) and rejects request bodies over 2 KB with HTTP 413.
+- Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict referrer policy and COOP (`next.config.ts`).
 
 ## Architecture
 
@@ -97,8 +98,9 @@ No secret is required. In plain `next dev` / `next start` there is no Workers AI
 - `app/api/research/route.ts` — thin handler + Workers AI adapter. `app/api/session/route.ts` + `lib/auth.ts` — server-side auth seam.
 - `lib/guides.ts` — the six anchor guides, `findGuide`, live-example chips. `lib/providers.ts` — the 44 concise guides. `lib/guide-types.ts` — schema. `lib/source-checks.ts` — URLs that were fetched live. `components/provider-library.tsx` — filterable library. `components/` — home, live result, guide view, sign-in dialog.
 - Checklist progress is stored in the browser (`localStorage`).
+- `components/motion.tsx` — scroll reveals, pointer spotlight, count-up stats and the typed placeholder. All of it is decorative: content renders without JS, and `prefers-reduced-motion` turns every animation off.
 
-Server-side fetching refuses non-http(s) targets, credentials in URLs, non-standard ports, IP literals, single-label and `.local`/`.internal`-style hosts, and redirects that land on such hosts. Only same-site links from the target are followed.
+Server-side fetching refuses non-http(s) targets, credentials in URLs, non-standard ports, IP literals, single-label and `.local`/`.internal`-style hosts, and redirects that land on such hosts. Redirects are followed manually, re-checking every hop, and pages are read as a size-capped stream (`tests/security.test.ts`). Only same-site links from the target are followed.
 
 ## Limitations
 

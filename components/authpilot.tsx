@@ -1,24 +1,33 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, CircleAlert, FileText, Link2, LoaderCircle, Search } from "lucide-react";
-import { knownGuidePath, liveExamples } from "@/lib/guides";
+import { guides, knownGuidePath, liveExamples } from "@/lib/guides";
 import { shouldGate } from "@/lib/gate";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
 import type { Report } from "@/lib/research";
 import { reportToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
+import { CountUp, useTypewriter } from "./motion";
 import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
 import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
 type Session = { authenticated: boolean; email?: string | null; google: GoogleStatus };
 
+const TYPED = ["Zoom", "HubSpot", "calendly.com", "Linear", "https://webflow.com", "Salesforce"];
+// What the investigator does, in order. Shown while a check runs as a description of the work, not as a progress report.
+const AGENT_STEPS = ["Open the website", "Find the developer docs", "Read how apps sign in", "Look for review and approval rules", "Quote requirements word for word", "Cross-check with AI"];
+const fieldTested = guides.filter((g) => g.fieldTest).length;
+const deep = guides.filter((g) => g.tier === "anchor").length;
+const delay = (n: number) => ({ "--d": n }) as CSSProperties;
+
 export default function AuthPilot() {
   const router = useRouter();
   const [target, setTarget] = useState("");
   const [running, setRunning] = useState<string | null>(null);
+  const [stepIndex, setStepIndex] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"done" | "md" | "failed" | null>(null);
@@ -27,11 +36,17 @@ export default function AuthPilot() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const latest = useRef(0);
   const booted = useRef(false);
+  const placeholder = useTypewriter(TYPED, "Zoom, Calendly, or https://example.com");
 
   useEffect(() => {
     fetch("/api/session").then((r) => r.json()).then(setSession).catch(() => setSession({ authenticated: false, google: { available: false, reason: "not-configured" } }));
   }, []);
   useEffect(() => { if (report) headingRef.current?.focus(); }, [report]);
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => setStepIndex((i) => Math.min(i + 1, AGENT_STEPS.length - 1)), 1700);
+    return () => window.clearInterval(t);
+  }, [running]);
 
   // Authentication only ever comes from the server session. Nothing in the browser can mark a visitor as signed in.
   const authenticated = session?.authenticated === true;
@@ -45,12 +60,12 @@ export default function AuthPilot() {
       return;
     }
     const id = ++latest.current;
-    setRunning(value); setReport(null); setError(null); setCopied(null);
+    setRunning(value); setStepIndex(0); setReport(null); setError(null); setCopied(null);
     try {
       const res = await fetch("/api/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: value }) });
       const data = await res.json().catch(() => ({}));
       if (id !== latest.current) return;
-      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      if (!res.ok) throw new Error(data.error || (res.status === 429 ? "Too many checks in a minute. Please wait a moment and try again." : "Something went wrong. Please try again."));
       setReport(data as Report);
       history.replaceState(null, "", `/?investigate=${encodeURIComponent((data as Report).target)}`);
       // Only a successful, non-shared check uses the free run; the first one is remembered together with its resolved address.
@@ -106,7 +121,7 @@ export default function AuthPilot() {
     <div className="shell">
       <header className="site-nav">
         <div className="site-nav-inner">
-          <Link href="/" className="brand-link" aria-label="AuthPilot home"><Brand /></Link>
+          <Link href="/" className="brand-link" aria-label="AuthPilot home" onClick={reset}><Brand /></Link>
           <div className="nav-right">
             {authenticated && session?.email && (
               <>
@@ -120,23 +135,25 @@ export default function AuthPilot() {
       </header>
 
       <main>
-        <section className="hero" aria-labelledby="page-title">
+        <section className={`hero${showHome ? "" : " compact"}`} aria-labelledby="page-title">
+          <div className="aurora" aria-hidden="true"><i /><i /><i /></div>
+          <div className="grid-bg" aria-hidden="true" />
           <div className="container hero-inner">
-            <p className="eyebrow">OAuth setup guides for AI agents</p>
-            <h1 id="page-title">Connect any app.</h1>
-            <p className="sub">Enter an app. Get the setup steps, approval time and blockers.</p>
+            <p className="eyebrow rise" style={delay(0)}><span className="dot" aria-hidden="true" /> OAuth setup guides for AI agents</p>
+            <h1 id="page-title" className="rise" style={delay(1)}>Connect <span className="shine">any app.</span></h1>
+            <p className="sub rise" style={delay(2)}>Type an app. Get the steps, the wait, and what will block you — with sources.</p>
 
-            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+            <form className="search rise" style={delay(3)} role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
               <Search aria-hidden="true" />
               <label className="visually-hidden" htmlFor="app-input">App name or website</label>
-              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Zoom, Calendly, or https://example.com" />
+              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder={placeholder} />
               <button className="primary" type="submit" disabled={Boolean(running) || target.trim().length < 2}>
                 {running ? <><LoaderCircle className="spin" aria-hidden="true" /> Checking</> : <>Get the guide <ArrowRight aria-hidden="true" /></>}
               </button>
             </form>
 
-            <div className="try" aria-labelledby="live-title">
-              <span id="live-title">Try an example:</span>
+            <div className="try rise" style={delay(4)} aria-labelledby="live-title">
+              <span id="live-title">Try a live check:</span>
               {liveExamples.map((ex) => <button key={ex.label} className="chip" disabled={Boolean(running)} onClick={() => { setTarget(ex.label); submit(ex.target); }}>{ex.label}</button>)}
             </div>
             <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
@@ -146,41 +163,39 @@ export default function AuthPilot() {
         <div className={`container page${showHome ? "" : " tight"}`}>
           {showHome && (
             <>
+              <dl className="strip reveal">
+                <div><dt>Provider guides</dt><dd><CountUp to={guides.length} /></dd></div>
+                <div><dt>Deep, multi-path guides</dt><dd><CountUp to={deep} /></dd></div>
+                <div><dt>Field-tested by an agent</dt><dd><CountUp to={fieldTested} /></dd></div>
+                <div><dt>Approval waits we made up</dt><dd>0</dd></div>
+              </dl>
+
               <ProviderLibrary />
 
-              <section aria-labelledby="how-title">
-                <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour or six weeks</p></div>
+              <section aria-labelledby="how-title" className="reveal">
+                <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour — or six weeks</p></div>
                 <ol className="flow">
-                  <li><span>1</span><b>Provider OAuth app</b><small>Registered once with the provider: client ID and secret, consent screen, scopes. Some providers review it before strangers can use it.</small></li>
-                  <li><span>2</span><b>Your integration</b><small>The auth config your agent uses. It points at Composio’s managed app, or at your own app when you need your brand, scopes or quota.</small></li>
-                  <li><span>3</span><b>Each user’s connection</b><small>Every end user approves access once and gets their own tokens. Admins at the user’s company may need to approve first.</small></li>
+                  <li className="spot"><span>1</span><b>Provider OAuth app</b><small>Registered once with the provider: client ID, secret, consent screen, scopes. Some providers review it before strangers can use it.</small></li>
+                  <li className="spot"><span>2</span><b>Your integration</b><small>The auth config your agent uses — Composio’s managed app, or your own when you need your brand, scopes or quota.</small></li>
+                  <li className="spot"><span>3</span><b>Each user’s connection</b><small>Every user approves access once and gets their own tokens. Their company admin may need to approve first.</small></li>
                 </ol>
-              </section>
-
-              <section aria-labelledby="what-title">
-                <div className="section-title"><h2 id="what-title">What every guide tells you</h2></div>
-                <div className="card-grid four">
-                  <div className="card info"><b>How hard it is</b><small>Difficulty, your hands-on time, and any approval wait — kept separate.</small></div>
-                  <div className="card info"><b>Who does what</b><small>Which steps an agent can do and where a person has to take over.</small></div>
-                  <div className="card info"><b>What can block you</b><small>Admin approval, review, security assessments — quoted from the docs where we found them.</small></div>
-                  <div className="card info"><b>How sure we are</b><small>Every claim is labelled: tested by us, from an official source, or our estimate.</small></div>
-                </div>
-                {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain links to API/text routes, not pages */}
-                <p className="muted for-agents">For agents: <a href="/llms.txt">/llms.txt</a> · <a href="/api/guides">/api/guides</a> (JSON) · each guide as Markdown at <code>/api/guides/&lt;app&gt;/markdown</code>.</p>
               </section>
             </>
           )}
 
           {running && (
-            <div className="card working" aria-hidden="true">
-              <LoaderCircle className="spin" />
+            <div className="card working pop" aria-hidden="true">
+              <div className="scanner"><LoaderCircle className="spin" /></div>
               <b>Checking {running}</b>
-              <span>Reading its public developer pages. This usually takes a few seconds.</span>
+              <ol className="agent-steps">
+                {AGENT_STEPS.map((s, i) => <li key={s} className={i < stepIndex ? "past" : i === stepIndex ? "now" : ""}>{s}</li>)}
+              </ol>
+              <span className="muted">Usually 5–20 seconds. Every claim you’ll see links to the page it came from.</span>
             </div>
           )}
 
           {error && !running && (
-            <div className="alert" role="alert">
+            <div className="alert pop" role="alert">
               <CircleAlert aria-hidden="true" />
               <div><b>We couldn’t finish that check</b><p>{error}</p></div>
               <button className="ghost" onClick={reset}>Start over</button>
@@ -192,18 +207,24 @@ export default function AuthPilot() {
               <div className="result-bar">
                 <button className="ghost" onClick={reset}>← Check another app</button>
                 <div className="nav-actions">
-                <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy as Markdown</>}</button>
-                <button className="ghost accent" onClick={copyLink}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy shareable link</>}</button>
+                  <button className="ghost" onClick={copyMd}>{copied === "md" ? <><Check aria-hidden="true" /> Markdown copied</> : <><FileText aria-hidden="true" /> Copy Markdown</>}</button>
+                  <button className="ghost accent" onClick={copyLink}>{copied === "done" ? <><Check aria-hidden="true" /> Link copied</> : <><Link2 aria-hidden="true" /> Copy link</>}</button>
                 </div>
               </div>
               {copied === "failed" && <p className="muted" role="status">Couldn’t copy automatically — copy the address from your browser’s address bar.</p>}
-              <div className="card result-card"><ReportView ref={headingRef} report={report} /></div>
+              <div className="card result-card pop"><ReportView ref={headingRef} report={report} /></div>
             </section>
           )}
         </div>
       </main>
 
-      <footer className="site-foot"><div className="container foot-inner"><span>Built for Composio · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span><span>Public, first-party sources only</span></div></footer>
+      <footer className="site-foot">
+        <div className="container foot-inner">
+          <span>Built for Composio · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain links to text/API routes, not pages */}
+          <span>For agents: <a href="/llms.txt">llms.txt</a> · <a href="/api/guides">JSON API</a></span>
+        </div>
+      </footer>
       {showSignIn && <SignInDialog google={session?.google ?? null} onClose={closeSignIn} />}
     </div>
   );

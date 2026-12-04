@@ -9,7 +9,7 @@ A developer building an AI agent types an app’s name or website and learns wha
 1. **A field-tested guide:** [/guides/google](https://authpilot.krishnaanubhav.com/guides/google). Scroll to “We tried it”.
 2. **A deep, sourced guide:** [/guides/microsoft](https://authpilot.krishnaanubhav.com/guides/microsoft) (admin consent, publisher verification) or [/guides/salesforce](https://authpilot.krishnaanubhav.com/guides/salesforce) (Spring ’26 connected-app restriction, security review).
 3. **A live check of an app outside the library:** click **Calendly**, **Webflow** or **Eventbrite** on the home page, or type any app. Read “What the agent tried” and “Requirements and nuances · quoted from the docs”.
-4. **Share it:** “Copy shareable link” or “Copy as Markdown” on any guide or result.
+4. **Share it:** “Copy link” or “Copy Markdown” on any guide or result.
 5. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `/api/guides/<app>/markdown`.
 
 ## How it maps to the brief
@@ -54,7 +54,13 @@ A developer building an AI agent types an app’s name or website and learns wha
 - The Workers AI model had been retired by Cloudflare in May 2026, so every AI cross-check silently fell back to the page scan. We switched to `llama-3.3-70b-instruct-fp8-fast` and wrote a clearer prompt.
 - Early nuance quotes picked up menu text, treated a vendor’s own “SOC 2” badge as a security-assessment requirement, and treated a passing “Marketplace” mention as review. Fixed, with regression tests.
 
-The test suite has 35 tests. They cover library integrity, guide matching, the investigator (with injected fetch, no network), AI validation, quote quality, the Markdown export, the sign-in gate, and sign-in session security.
+The test suite has 42 tests. They cover library integrity, guide matching, the investigator (with injected fetch, no network), AI validation, quote quality, the Markdown export, the sign-in gate, sign-in session security, and a dedicated security suite.
+
+**Security review, 5 December 2026.** Checked with unit tests and again against the live site:
+- **Open redirect, found and fixed.** The post-sign-in `next` value accepted `/<tab>/evil.com`, which browsers resolve off-site. It now accepts only same-site paths with no control characters.
+- **SSRF.** Redirects are followed one hop at a time, and every hop is re-checked for private, loopback, link-local, metadata, numeric-IP and `localhost` hosts. Live, `169.254.169.254`, `0x7f000001` and `127.1` are refused. Pages are read as a stream with a size cap.
+- **Abuse.** The live investigator has a per-IP rate limit (about 10 a minute, enforced by Cloudflare) and a 2 KB request-body cap. Live, a 40-request burst received HTTP 429s.
+- **Headers.** CSP (no third-party scripts except Cloudflare's analytics beacon), HSTS, `frame-ancestors 'none'`, nosniff, a strict referrer policy and COOP.
 
 ## What the sources support
 

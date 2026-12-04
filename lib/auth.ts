@@ -51,8 +51,10 @@ export async function verifyValue<T extends Record<string, unknown>>(token: stri
 export const randomToken = (bytes = 32) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
 export const pkceChallenge = async (verifier: string) => b64url(await crypto.subtle.digest("SHA-256", enc.encode(verifier)));
 
-/** Only same-site paths: blocks `//evil.com`, `/\evil.com` and absolute URLs. */
-export const safeNext = (value: string | null | undefined) => (value && /^\/(?![/\\])/.test(value) ? value : "/");
+/** Only same-site paths: blocks `//evil.com`, `/\evil.com`, absolute URLs, and control characters or whitespace
+ *  (browsers strip tab/newline, so `/\t/evil.com` would otherwise become `//evil.com`). */
+export const safeNext = (value: string | null | undefined) =>
+  value && value.length <= 512 && /^\/(?![/\\])/.test(value) && !/[\u0000-\u0020\u007f-\u009f]/.test(value) ? value : "/";
 
 export function authConfig() {
   const clientId = process.env.GOOGLE_CLIENT_ID, clientSecret = process.env.GOOGLE_CLIENT_SECRET, secret = process.env.AUTH_SECRET;
