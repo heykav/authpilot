@@ -253,3 +253,10 @@ svg { width: 16px; height: 16px; flex: none; }
 .nav-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .who { color: var(--muted); font-size: 13px; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) { .who { display: none; } }
+.legal { max-width: 720px; padding-block: 40px 72px; }
+.legal h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -0.04em; }
+.legal h2 { margin: 28px 0 8px; font-size: 18px; }
+.legal p { color: var(--muted); line-height: 1.65; margin: 0 0 12px; }
+.legal a { color: var(--accent); }
+.legal-updated { font-size: 13px; }
+.site-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

@@ -25,7 +25,7 @@ A bare app name is resolved by guessing `https://<name>.com`. The result flags t
 - **The gate only applies when Google sign-in is configured.** Without credentials, sign-in cannot work, so nothing is gated (a dialog with no way forward would be a dead end).
 - The anonymous-check limit is a **soft, browser-side limit**. Clearing storage, a private window, direct API calls or a shared link bypass it. It is a product gate, not abuse protection; real per-account limits need a store (D1/KV) and rate limiting.
 
-### Google sign-in (implemented, needs your credentials)
+### Google sign-in
 
 Flow: `GET /api/auth/google` (state, nonce and PKCE in a signed, short-lived `httpOnly` cookie) → Google → `GET /api/auth/callback` (state check, code exchange with the client secret, ID-token claim checks: issuer, audience, nonce, expiry, verified email) → a signed `httpOnly`, `Secure`, `SameSite=Lax` session cookie (30 days). `POST /api/auth/logout` clears it. `GET /api/session` reports `authenticated`/`email`; the browser has no flag it could set itself. Only same-site `next` paths are honoured. Code: `lib/auth.ts`, `app/api/auth/*`.
 
@@ -40,11 +40,11 @@ To enable it (these are steps only you can do):
    ```
 3. Sign-in turns on only when all three exist; `/api/session` then reports `google.available: true` and the gate starts applying.
 
-Not verified: the live Google round-trip has **not** been run (no credentials exist here). The signing, expiry, tamper, claim-validation, PKCE and redirect-safety logic is unit-tested (`tests/auth.test.ts`). The ID-token signature is not checked because the token comes straight from Google’s token endpoint over TLS (OpenID Connect Core §3.1.3.7); claims are. If the OAuth consent screen is in “Testing”, only listed test users can sign in until it is published.
+Live: a dedicated Google Cloud project (“AuthPilot” consent screen, External, published) holds the OAuth client; the production round-trip (sign in → session → sign out) was tested on 5 December 2026. The signing, expiry, tamper, claim-validation, PKCE and redirect-safety logic is unit-tested (`tests/auth.test.ts`). The ID-token signature is not checked because the token comes straight from Google’s token endpoint over TLS (OpenID Connect Core §3.1.3.7); claims are. If the OAuth consent screen is in “Testing”, only listed test users can sign in until it is published.
 
 ## AI use (free-first, never trusted blindly)
 
-Live checks first build a deterministic report from the pages actually fetched (the site, plus first-party docs/developer links or common `docs.`/`developers.` locations). If the Cloudflare Workers AI binding exists, one extra call (`@cf/meta/llama-3.1-8b-instruct`, free daily allocation) classifies the page text. Its output is accepted **only if all of these hold**:
+Live checks first build a deterministic report from the pages actually fetched (the site, plus first-party docs/developer links or common `docs.`/`developers.` locations). If the Cloudflare Workers AI binding exists, one extra call (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, free daily allocation) classifies the page text. Its output is accepted **only if all of these hold**:
 
 - it matches a strict schema (enums plus short quotes; unknown fields rejected);
 - confidence ≥ 50;
@@ -92,7 +92,7 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 - The live check reads public HTML only. JavaScript-rendered docs, login-gated docs, bot-blocking sites and docs on a different domain can produce a thin or “not confirmed” answer. Sources shown are pages that were actually fetched; absence of a finding is not proof of absence.
 - Bare-name resolution is a `.com` guess.
 - Shared live links rerun the check; they are not snapshots.
-- Per-account history and server-enforced limits are not built; Google sign-in is implemented but untested against real Google until credentials are added.
+- Per-account history and server-enforced limits are not built.
 - Provider-console login, credential creation, CAPTCHA and approval submission are human steps; AuthPilot never enters secrets or submits provider forms.
 
 ## Library tiers
@@ -106,7 +106,7 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 
 To verify more sources: fetch the page, confirm it discusses authorization, then add it to `lib/source-checks.ts`. Do not add a URL you have not fetched.
 
-The home page’s “Try an example” chips (Calendly, Webflow, Canva) are deliberately outside the library so they run the live check on explicit canonical sites.
+The home page’s “Try an example” chips (Calendly, Webflow, Eventbrite) are deliberately outside the library so they run the live check on explicit canonical sites.
 
 ## Sources behind the anchor guides
 

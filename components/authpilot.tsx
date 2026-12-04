@@ -183,7 +183,7 @@ export default function AuthPilot() {
         </div>
       </main>
 
-      <footer className="site-foot"><div className="container foot-inner"><span>Built for Composio</span><span>Public, first-party sources only</span></div></footer>
+      <footer className="site-foot"><div className="container foot-inner"><span>Built for Composio · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span><span>Public, first-party sources only</span></div></footer>
       {showSignIn && <SignInDialog google={session?.google ?? null} onClose={closeSignIn} />}
     </div>
   );

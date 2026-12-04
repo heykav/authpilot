@@ -130,7 +130,7 @@ const clean = (value: string) =>
 export const liveExamples = [
   { label: "Calendly", target: "https://calendly.com" },
   { label: "Webflow", target: "https://webflow.com" },
-  { label: "Canva", target: "https://www.canva.com" },
+  { label: "Eventbrite", target: "https://www.eventbrite.com" },
 ] as const;
 
 /** Absolute precedence rule: any input that resolves to a curated guide goes to its page, never to the live investigator. */

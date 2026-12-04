@@ -81,8 +81,8 @@ test("a bad or throwing AI never breaks the report", async () => {
 });
 
 test("live example chips use explicit canonical sites, never a guessed .com", () => {
-  const expected: Record<string, string> = { Calendly: "calendly.com", Webflow: "webflow.com", Canva: "www.canva.com" };
-  assert.deepEqual(liveExamples.map((e) => e.label), ["Calendly", "Webflow", "Canva"]);
+  const expected: Record<string, string> = { Calendly: "calendly.com", Webflow: "webflow.com", Eventbrite: "www.eventbrite.com" };
+  assert.deepEqual(liveExamples.map((e) => e.label), ["Calendly", "Webflow", "Eventbrite"]);
   for (const ex of liveExamples) {
     const { url, guessedFromName } = normalizeTarget(ex.target);
     assert.equal(guessedFromName, false, ex.label);

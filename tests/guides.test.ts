@@ -135,7 +135,7 @@ test("known-provider precedence: legacy shared URLs resolve to curated guides", 
 });
 
 test("unknown targets are not redirected and still go to the live investigator", () => {
-  for (const input of ["https://calendly.com", "https://webflow.com", "https://www.canva.com/", "Zzqx Unknown", "https://example.org/path?x=1", "", null, undefined]) {
+  for (const input of ["https://calendly.com", "https://webflow.com", "https://www.eventbrite.com/", "Zzqx Unknown", "https://example.org/path?x=1", "", null, undefined]) {
     assert.equal(knownGuidePath(input as string | null | undefined), undefined, String(input));
   }
 });

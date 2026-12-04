@@ -14,7 +14,7 @@ function workersAi(): AiRunner | null {
     const binding = env.AI;
     if (!binding) return null;
     return async ({ system, user, schema }) => {
-      const result = (await binding.run("@cf/meta/llama-3.1-8b-instruct", {
+      const result = (await binding.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         messages: [{ role: "system", content: system }, { role: "user", content: user }],
         response_format: { type: "json_schema", json_schema: { name: "authpilot_check", strict: true, schema } },
         max_tokens: 400,
