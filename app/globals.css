@@ -247,3 +247,9 @@ svg { width: 16px; height: 16px; flex: none; }
 .library-more { display: flex; justify-content: center; }
 @media (max-width: 760px) { .provider-rows { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 480px) { .provider-rows { grid-template-columns: 1fr; } }
+
+.page.tight { padding-top: 16px; gap: 20px; }
+.page.tight .result-bar { margin-top: -4px; }
+.nav-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who { color: var(--muted); font-size: 13px; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .who { display: none; } }

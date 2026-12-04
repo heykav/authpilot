@@ -3,12 +3,11 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { Brand } from "./brand";
 
-export type GoogleStatus = { available: boolean; reason: "ok" | "not-configured" | "not-implemented" };
+export type GoogleStatus = { available: boolean; reason: "ok" | "not-configured" };
 
 const unavailableCopy: Record<GoogleStatus["reason"], string> = {
   ok: "",
   "not-configured": "Google sign-in isn’t switched on for this deployment yet, so additional checks aren’t available here yet.",
-  "not-implemented": "Google sign-in isn’t finished on this deployment yet, so additional checks aren’t available here yet.",
 };
 
 export function SignInDialog({ google, onClose }: { google: GoogleStatus | null; onClose: () => void }) {
@@ -39,14 +38,14 @@ export function SignInDialog({ google, onClose }: { google: GoogleStatus | null;
         <h2 id="signin-title">Sign in to run another check</h2>
         <p id="signin-body">AuthPilot stays free. Sign in with Google to run more checks and keep your guides.</p>
         {google?.available ? (
-          <a className="google" href="/api/auth/google"><span aria-hidden="true">G</span> Continue with Google</a>
+          <a className="google" href="/api/auth/google?next=/"><span aria-hidden="true">G</span> Continue with Google</a>
         ) : (
           <>
             <button className="google" disabled aria-describedby="signin-note"><span aria-hidden="true">G</span> Continue with Google</button>
             <p id="signin-note" className="note">{google ? unavailableCopy[google.reason] : "Checking whether Google sign-in is available…"}</p>
           </>
         )}
-        <button className="ghost" onClick={onClose}>Back to ready-made guides</button>
+        <button className="ghost" onClick={onClose}>Back to example guides</button>
       </div>
     </div>
   );

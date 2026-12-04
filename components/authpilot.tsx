@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, CircleAlert, Link2, LoaderCircle, Search } from "lucide-react";
-import { findGuide, liveExamples } from "@/lib/guides";
+import { knownGuidePath, liveExamples } from "@/lib/guides";
+import { shouldGate } from "@/lib/gate";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
 import type { Report } from "@/lib/research";
 import { Brand } from "./brand";
@@ -11,7 +12,7 @@ import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
 import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
-type Session = { authenticated: boolean; google: GoogleStatus };
+type Session = { authenticated: boolean; email?: string | null; google: GoogleStatus };
 
 export default function AuthPilot() {
   const router = useRouter();
@@ -35,8 +36,10 @@ export default function AuthPilot() {
   const authenticated = session?.authenticated === true;
 
   const check = useCallback(async (value: string, shared: boolean) => {
+    const known = knownGuidePath(value);
+    if (known) { router.push(known); return; }
     const used = store.get(FREE_RUN_KEY);
-    if (!shared && !authenticated && used && !used.split("\n").includes(value.toLowerCase())) {
+    if (shouldGate({ shared, authenticated, googleAvailable: session?.google.available === true, used, value })) {
       setShowSignIn(true);
       return;
     }
@@ -56,29 +59,38 @@ export default function AuthPilot() {
     } finally {
       if (id === latest.current) setRunning(null);
     }
-  }, [authenticated]);
+  }, [authenticated, session, router]);
 
   // A shared link reruns that target's public-page check once. It never counts as the visitor's free check.
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
-    const shared = new URLSearchParams(location.search).get("investigate");
+    const params = new URLSearchParams(location.search);
+    const signin = params.get("signin");
+    if (signin) {
+      history.replaceState(null, "", "/");
+      queueMicrotask(() => setError(signin === "failed" ? "Google sign-in didn’t complete. Please try again." : "Google sign-in isn’t available right now."));
+      return;
+    }
+    const shared = params.get("investigate");
     if (!shared) return;
-    const known = findGuide(shared);
-    if (known) { router.replace(`/guides/${known.slug}`); return; }
+    const known = knownGuidePath(shared);
+    if (known) { router.replace(known); return; }
     queueMicrotask(() => { setTarget(shared); void check(shared, true); });
   }, [check, router]);
 
   const submit = (value = target) => {
     const query = value.trim();
     if (query.length < 2 || running) return;
-    const known = findGuide(query);
-    if (known) { router.push(`/guides/${known.slug}`); return; }
     void check(query, false);
   };
   const reset = () => { latest.current++; setReport(null); setError(null); setTarget(""); setRunning(null); history.replaceState(null, "", "/"); };
   const copyLink = async () => {
     try { await navigator.clipboard.writeText(location.href); setCopied("done"); } catch { setCopied("failed"); }
+  };
+  const signOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    setSession((s) => (s ? { ...s, authenticated: false, email: null } : s));
   };
   const closeSignIn = useCallback(() => setShowSignIn(false), []);
 
@@ -90,7 +102,15 @@ export default function AuthPilot() {
       <header className="site-nav">
         <div className="site-nav-inner">
           <Link href="/" className="brand-link" aria-label="AuthPilot home"><Brand /></Link>
-          <span className="free-note">Free forever</span>
+          <div className="nav-right">
+            {authenticated && session?.email && (
+              <>
+                <span className="who" title={session.email}>{session.email}</span>
+                <button className="ghost" onClick={signOut}>Sign out</button>
+              </>
+            )}
+            <span className="free-note">Free forever</span>
+          </div>
         </div>
       </header>
 
@@ -104,7 +124,7 @@ export default function AuthPilot() {
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
               <Search aria-hidden="true" />
               <label className="visually-hidden" htmlFor="app-input">App name or website</label>
-              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Slack, Linear, or https://example.com" />
+              <input id="app-input" autoFocus autoComplete="off" spellCheck={false} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Zoom, Calendly, or https://example.com" />
               <button className="primary" type="submit" disabled={Boolean(running) || target.trim().length < 2}>
                 {running ? <><LoaderCircle className="spin" aria-hidden="true" /> Checking</> : <>Get the guide <ArrowRight aria-hidden="true" /></>}
               </button>
@@ -118,7 +138,7 @@ export default function AuthPilot() {
           </div>
         </section>
 
-        <div className="container page">
+        <div className={`container page${showHome ? "" : " tight"}`}>
           {showHome && (
             <>
               <ProviderLibrary />

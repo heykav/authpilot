@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { categories } from "../lib/guide-types.ts";
 import { sourceChecks } from "../lib/source-checks.ts";
-import { findGuide, guideBySlug, guides, liveExamples } from "../lib/guides.ts";
+import { findGuide, guideBySlug, guides, knownGuidePath, liveExamples } from "../lib/guides.ts";
 
 const anchors = guides.filter((g) => g.tier === "anchor");
 const concise = guides.filter((g) => g.tier === "concise");
@@ -112,4 +112,30 @@ test("unknown apps and live-example chips are not curated guides", () => {
   assert.equal(findGuide("https://example.org"), undefined);
   assert.equal(findGuide(""), undefined);
   for (const ex of liveExamples) assert.equal(findGuide(ex.target), undefined, ex.label);
+});
+
+test("known-provider precedence: legacy shared URLs resolve to curated guides", () => {
+  const cases: Record<string, string> = {
+    "https://linear.app/": "/guides/linear",
+    "https://linear.app": "/guides/linear",
+    "linear.app/": "/guides/linear",
+    "Linear": "/guides/linear",
+    "https://hubspot.com/": "/guides/hubspot",
+    "https://www.hubspot.com/?utm_source=x#top": "/guides/hubspot",
+    "HubSpot": "/guides/hubspot",
+    "https://asana.com/": "/guides/asana",
+    "https://app.asana.com/0/123/list?x=1": "/guides/asana",
+    "asana": "/guides/asana",
+    "https://api.slack.com/apps/?foo=bar": "/guides/slack",
+    "https://github.com/": "/guides/github",
+  };
+  for (const [input, path] of Object.entries(cases)) assert.equal(knownGuidePath(input), path, input);
+  // The value of a decoded ?investigate=https%3A%2F%2Flinear.app%2F query
+  assert.equal(knownGuidePath(decodeURIComponent("https%3A%2F%2Flinear.app%2F")), "/guides/linear");
+});
+
+test("unknown targets are not redirected and still go to the live investigator", () => {
+  for (const input of ["https://calendly.com", "https://webflow.com", "https://www.canva.com/", "Zzqx Unknown", "https://example.org/path?x=1", "", null, undefined]) {
+    assert.equal(knownGuidePath(input as string | null | undefined), undefined, String(input));
+  }
 });

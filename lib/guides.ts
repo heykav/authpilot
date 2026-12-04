@@ -133,6 +133,12 @@ export const liveExamples = [
   { label: "Canva", target: "https://www.canva.com" },
 ] as const;
 
+/** Absolute precedence rule: any input that resolves to a curated guide goes to its page, never to the live investigator. */
+export const knownGuidePath = (input: string | null | undefined): string | undefined => {
+  const guide = input ? findGuide(input) : undefined;
+  return guide ? `/guides/${guide.slug}` : undefined;
+};
+
 /** Matches an app name, alias, or a website on one of the guide's own domains. Anything else is "not in the library". */
 export function findGuide(query: string): Guide | undefined {
   const q = clean(query);

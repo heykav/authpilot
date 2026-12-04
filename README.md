@@ -18,16 +18,29 @@ After a live check the address bar becomes `/?investigate=<resolved website>`. O
 
 A bare app name is resolved by guessing `https://<name>.com`. The result flags this (“guessed from the name”); paste the real website if the guess is wrong.
 
-## Free forever: one anonymous check, then Google sign-in — and what is NOT done
+## Free forever: one anonymous check, then Google sign-in
 
-- AuthPilot is meant to stay free. A visitor can run **one live check anonymously**; further checks need signing in (still free). The anonymous check is tracked in `localStorage` (`authpilot-free-run-target`). Re-running the same target is allowed. On the **second, different** live check, a sign-in dialog appears *before* any request is made.
+- AuthPilot is meant to stay free. A visitor can run **one live check anonymously**; further checks need signing in with Google (still free). The anonymous check is tracked in `localStorage` (`authpilot-free-run-target`). Re-running the same target is allowed. On the **second, different** live check, a sign-in dialog appears *before* any request is made.
 - Ready-made guides and opening a shared link never use the anonymous check.
-- **Google sign-in is not implemented.** This repository has no Google OAuth client ID/secret, so the “Continue with Google” button is rendered disabled with an honest explanation. Nothing marks a visitor as signed in: authentication state only ever comes from the server (`GET /api/session` → `lib/auth.ts#getSession`, which currently always returns `null`). There is no client-side “signed in” flag to tamper with.
-- The anonymous-check limit is a **soft, browser-side limit**. Clearing storage, a private window, direct API calls or a shared link bypass it. It is a product gate, not abuse protection; real per-account limits need the server-side auth below plus a store (D1/KV) and rate limiting.
+- **The gate only applies when Google sign-in is configured.** Without credentials, sign-in cannot work, so nothing is gated (a dialog with no way forward would be a dead end).
+- The anonymous-check limit is a **soft, browser-side limit**. Clearing storage, a private window, direct API calls or a shared link bypass it. It is a product gate, not abuse protection; real per-account limits need a store (D1/KV) and rate limiting.
 
-### Enabling real Google sign-in later
+### Google sign-in (implemented, needs your credentials)
 
-`lib/auth.ts` documents the steps. In short: create a Google OAuth client; set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `AUTH_SECRET` as Worker secrets (`wrangler secret put …`); add `/api/auth/google` (state + PKCE) and a callback that verifies the ID token and sets a signed `httpOnly` session cookie; make `getSession` validate it; flip `SIGN_IN_IMPLEMENTED`. `/api/research` already calls `getSession`, so per-account limits can be enforced there. Until all of that exists the dialog stays in its unavailable state even if the secrets are set.
+Flow: `GET /api/auth/google` (state, nonce and PKCE in a signed, short-lived `httpOnly` cookie) → Google → `GET /api/auth/callback` (state check, code exchange with the client secret, ID-token claim checks: issuer, audience, nonce, expiry, verified email) → a signed `httpOnly`, `Secure`, `SameSite=Lax` session cookie (30 days). `POST /api/auth/logout` clears it. `GET /api/session` reports `authenticated`/`email`; the browser has no flag it could set itself. Only same-site `next` paths are honoured. Code: `lib/auth.ts`, `app/api/auth/*`.
+
+To enable it (these are steps only you can do):
+
+1. In Google Cloud Console create an **OAuth client ID (Web application)**. Authorized redirect URI: `https://authpilot.krishnaanubhav.com/api/auth/callback` (add `http://localhost:3000/api/auth/callback` for local dev).
+2. Set Worker secrets, then deploy:
+   ```bash
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler secret put AUTH_SECRET   # any random string of 32+ characters, e.g. `openssl rand -base64 32`
+   ```
+3. Sign-in turns on only when all three exist; `/api/session` then reports `google.available: true` and the gate starts applying.
+
+Not verified: the live Google round-trip has **not** been run (no credentials exist here). The signing, expiry, tamper, claim-validation, PKCE and redirect-safety logic is unit-tested (`tests/auth.test.ts`). The ID-token signature is not checked because the token comes straight from Google’s token endpoint over TLS (OpenID Connect Core §3.1.3.7); claims are. If the OAuth consent screen is in “Testing”, only listed test users can sign in until it is published.
 
 ## AI use (free-first, never trusted blindly)
 
@@ -79,7 +92,7 @@ Server-side fetching refuses non-http(s) targets, credentials in URLs, non-stand
 - The live check reads public HTML only. JavaScript-rendered docs, login-gated docs, bot-blocking sites and docs on a different domain can produce a thin or “not confirmed” answer. Sources shown are pages that were actually fetched; absence of a finding is not proof of absence.
 - Bare-name resolution is a `.com` guess.
 - Shared live links rerun the check; they are not snapshots.
-- Google sign-in, per-account history and server-enforced limits are not built.
+- Per-account history and server-enforced limits are not built; Google sign-in is implemented but untested against real Google until credentials are added.
 - Provider-console login, credential creation, CAPTCHA and approval submission are human steps; AuthPilot never enters secrets or submits provider forms.
 
 ## Library tiers
