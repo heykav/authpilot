@@ -25,7 +25,7 @@ export default function AuthPilot({ initialSlug }: { initialSlug?: string }) {
     <aside className="sidebar">
       <div className="brand"><div className="mark"><Waypoints size={19}/></div><span>AuthPilot</span><span className="beta">BETA</span></div>
       <nav><a className="active"><BookOpen/>Integration library</a><a href="#research"><Sparkles/>Live research</a><a href="#methodology"><FileCheck2/>Evidence method</a></nav>
-      <div className="side-foot"><div className="composio">Built as a product extension for<br/><b>Composio</b></div><a href="https://github.com" target="_blank"><Github/>Source repository</a></div>
+      <div className="side-foot"><div className="composio">Built as a product extension for<br/><b>Composio</b></div><span className="repo-pending"><Github/>Repository ready locally</span></div>
     </aside>
     <main className="main">
       <header><div><span className="eyebrow">OAUTH ONBOARDING INTELLIGENCE</span><h1>Know the path before<br/>you build the integration.</h1><p>Scope-aware setup guidance, approval branches, human handoffs, and claim-level evidence.</p></div><div className="status-pill"><span/> Evidence-first preview</div></header>
