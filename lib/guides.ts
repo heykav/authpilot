@@ -1,5 +1,6 @@
 import type { Category, Guide, Step } from "./guide-types.ts";
 import { conciseGuides } from "./providers.ts";
+import { matchGuide } from "./catalog.ts";
 export type { Category, Evidence, EvidenceStatus, Guide, Step } from "./guide-types.ts";
 export { categories } from "./guide-types.ts";
 
@@ -161,15 +162,7 @@ export const anchorCount = anchorGuides.length;
 
 export const guideBySlug = (slug: string) => guides.find((guide) => guide.slug === slug);
 
-const clean = (value: string) =>
-  value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0].replace(/\s+/g, " ");
-
-/** Live-check chips: apps deliberately NOT in the library, each with an explicit canonical site so a bare name is never guessed. */
-export const liveExamples = [
-  { label: "Calendly", target: "https://calendly.com" },
-  { label: "Webflow", target: "https://webflow.com" },
-  { label: "Eventbrite", target: "https://www.eventbrite.com" },
-] as const;
+export { liveExamples } from "./catalog.ts";
 
 /** Absolute precedence rule: any input that resolves to a curated guide goes to its page, never to the live investigator. */
 export const knownGuidePath = (input: string | null | undefined): string | undefined => {
@@ -178,11 +171,4 @@ export const knownGuidePath = (input: string | null | undefined): string | undef
 };
 
 /** Matches an app name, alias, or a website on one of the guide's own domains. Anything else is "not in the library". */
-export function findGuide(query: string): Guide | undefined {
-  const q = clean(query);
-  if (!q) return undefined;
-  return guides.find((guide) => {
-    if (q === guide.slug || q === guide.name.toLowerCase() || guide.aliases.includes(q)) return true;
-    return q.includes(".") && guide.hosts.some((host) => q === host || q.endsWith(`.${host}`));
-  });
-}
+export const findGuide = (query: string): Guide | undefined => matchGuide(guides, query);

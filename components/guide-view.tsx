@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bot, Check, CircleAlert, ExternalLink, FileText, FlaskConical, Link2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import type { Guide } from "@/lib/guides";
+import { shortEffort, type GuideCard } from "@/lib/catalog";
 import { useProgress } from "@/lib/browser-store";
 import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
@@ -11,7 +12,7 @@ import { SectionNav } from "./section-nav";
 
 const evidenceLabel = { verified: "From official source", unverified: "Official link · not checked", estimated: "Our estimate", tested: "Tested" } as const;
 
-export default function GuideView({ guide }: { guide: Guide }) {
+export default function GuideView({ guide, related = [] }: { guide: Guide; related?: readonly GuideCard[] }) {
   const [path, setPath] = useState(0);
   const [copied, setCopied] = useState<"done" | "md" | "failed" | null>(null);
   const { completed, toggle } = useProgress();
@@ -29,6 +30,8 @@ export default function GuideView({ guide }: { guide: Guide }) {
     try { await navigator.clipboard.writeText(guideToMarkdown(guide)); setCopied("md"); } catch { setCopied("failed"); }
   };
   const test = guide.fieldTest;
+  // Copy feedback is temporary; failures stay until the next action so the hint can be read.
+  useEffect(() => { if (copied !== "done" && copied !== "md") return; const t = window.setTimeout(() => setCopied(null), 2400); return () => window.clearTimeout(t); }, [copied]);
 
   return (
     <div className="guide-page">
@@ -163,6 +166,20 @@ export default function GuideView({ guide }: { guide: Guide }) {
           </div>
           </details>
         </section>
+        {related.length > 0 && (
+          <section aria-labelledby="g-related" className="reveal">
+            <h2 id="g-related">More {guide.category} guides</h2>
+            <div className="related">
+              {related.map((g) => (
+                <Link key={g.slug} href={`/guides/${g.slug}`} className="card related-card spot">
+                  <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
+                  <span className="s-text"><b>{g.name}</b><small>{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
+                  <Meter value={g.difficulty} bare />
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

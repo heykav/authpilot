@@ -2,14 +2,14 @@
 import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
-import { categories, guides, type Category } from "@/lib/guides";
-import { shortEffort } from "@/lib/suggest";
+import { categories, type Category } from "@/lib/guide-types";
+import { shortEffort, type GuideCard } from "@/lib/catalog";
 import { Meter } from "./meter";
 
 const COMPACT = 8;
-const anchors = guides.filter((g) => g.tier === "anchor").length;
 
-export function ProviderLibrary() {
+export function ProviderLibrary({ cards: guides }: { cards: readonly GuideCard[] }) {
+  const anchors = guides.filter((g) => g.tier === "anchor").length;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category | "All">("All");
   const [expanded, setExpanded] = useState(false);
@@ -18,7 +18,7 @@ export function ProviderLibrary() {
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     return guides.filter((g) => (category === "All" || g.category === category) && (!q || `${g.name} ${g.slug} ${g.aliases.join(" ")} ${g.hosts.join(" ")} ${g.category}`.toLowerCase().includes(q)));
-  }, [query, category]);
+  }, [guides, query, category]);
 
   const filtering = Boolean(query.trim()) || category !== "All";
   const compact = !expanded && !filtering;
@@ -57,7 +57,7 @@ export function ProviderLibrary() {
               </span>
               <b>{g.name}</b>
               <small>{g.summary}</small>
-              <span className="card-foot"><span>{g.fieldTest ? "Field-tested" : g.tier === "anchor" ? "Deep guide" : g.category} · {shortEffort(g.effort)}</span> <ChevronRight aria-hidden="true" /></span>
+              <span className="card-foot"><span>{g.fieldTested ? "Field-tested" : g.tier === "anchor" ? "Deep guide" : g.category} · {shortEffort(g.effort)}</span> <ChevronRight aria-hidden="true" /></span>
             </Link>
           ))}
         </div>
@@ -67,7 +67,7 @@ export function ProviderLibrary() {
             <li key={g.slug}>
               <Link href={`/guides/${g.slug}`}>
                 <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
-                <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}{g.fieldTest && <em>Tested</em>}</b><small>{g.category} · {g.authType}</small></span>
+                <span className="row-text"><b>{g.name}{g.tier === "anchor" && <em>Deep</em>}{g.fieldTested && <em>Tested</em>}</b><small>{g.category} · {g.authType}</small></span>
                 <Meter value={g.difficulty} bare />
               </Link>
             </li>

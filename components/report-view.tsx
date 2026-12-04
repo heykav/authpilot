@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { Check, CircleAlert, ExternalLink, UserRound, X } from "lucide-react";
+import { Check, CircleAlert, ExternalLink, Radar, UserRound, X } from "lucide-react";
 import type { Label, Report } from "@/lib/research";
 import { Meter } from "./meter";
 
@@ -12,8 +12,12 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
   return (
     <article className="report">
       <header className="report-head">
-        <h2 ref={headingRef} tabIndex={-1}>{report.name}</h2>
-        <span className="host">{host}{report.guessedFromName && " · guessed from the name"}</span>
+        <span className="app-icon large live-badge" aria-hidden="true">{report.name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?"}</span>
+        <div className="report-title">
+          <span className="kicker"><Radar aria-hidden="true" /> Live check · not a reviewed guide</span>
+          <h2 ref={headingRef} tabIndex={-1}>{report.name}</h2>
+          <span className="host">{host}{report.guessedFromName && " · guessed from the name"} · checked {new Date(report.investigatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{report.aiChecked && " · AI cross-checked"}</span>
+        </div>
       </header>
 
       <section aria-labelledby="r-found">

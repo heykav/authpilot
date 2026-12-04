@@ -2,11 +2,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, LoaderCircle, Radar, Search } from "lucide-react";
-import { knownGuidePath } from "@/lib/guides";
-import { shortEffort, suggest } from "@/lib/suggest";
+import { matchGuide, shortEffort, suggestFrom, type GuideCard } from "@/lib/catalog";
 import { Meter } from "./meter";
 
 type Props = {
+  cards: readonly GuideCard[];
   value: string;
   onChange: (v: string) => void;
   onSubmit: (v: string) => void;
@@ -20,7 +20,7 @@ type Props = {
  * for anything else. Follows the ARIA combobox pattern: ↑/↓ to move, Enter to choose, Esc to close.
  * Press "/" or ⌘K anywhere to jump here.
  */
-export function SearchBox({ value, onChange, onSubmit, running, placeholder, style }: Props) {
+export function SearchBox({ cards, value, onChange, onSubmit, running, placeholder, style }: Props) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -28,8 +28,8 @@ export function SearchBox({ value, onChange, onSubmit, running, placeholder, sty
   const [active, setActive] = useState(-1);
 
   const query = value.trim();
-  const matches = useMemo(() => suggest(query, 5), [query]);
-  const exact = Boolean(knownGuidePath(query));
+  const matches = useMemo(() => suggestFrom(cards, query, 5), [cards, query]);
+  const exact = Boolean(matchGuide(cards, query));
   const showLive = query.length >= 2 && !exact;
   const count = matches.length + (showLive ? 1 : 0);
   const expanded = open && count > 0 && !running;
@@ -88,7 +88,7 @@ export function SearchBox({ value, onChange, onSubmit, running, placeholder, sty
           <li key={g.slug} id={optionId(i)} role="option" aria-selected={active === i} className={active === i ? "active" : ""}
             onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => choose(i)}>
             <span className="app-icon small" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
-            <span className="s-text"><b>{g.name}</b><small>{g.fieldTest ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
+            <span className="s-text"><b>{g.name}</b><small>{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
             <Meter value={g.difficulty} />
             <BookOpen className="s-kind" aria-hidden="true" />
           </li>

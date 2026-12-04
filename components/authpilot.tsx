@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, CircleAlert, FileText, Link2, LoaderCircle } from "lucide-react";
-import { guides, knownGuidePath, liveExamples } from "@/lib/guides";
+import { liveExamples, matchGuide, type GuideCard } from "@/lib/catalog";
 import { shouldGate } from "@/lib/gate";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
 import type { Report } from "@/lib/research";
@@ -20,11 +20,12 @@ type Session = { authenticated: boolean; email?: string | null; google: GoogleSt
 const TYPED = ["Zoom", "HubSpot", "calendly.com", "Linear", "https://webflow.com", "Salesforce"];
 // What the investigator does, in order. Shown while a check runs as a description of the work, not as a progress report.
 const AGENT_STEPS = ["Open the website", "Find the developer docs", "Read how apps sign in", "Look for review and approval rules", "Quote requirements word for word", "Cross-check with AI"];
-const fieldTested = guides.filter((g) => g.fieldTest).length;
-const deep = guides.filter((g) => g.tier === "anchor").length;
 const delay = (n: number) => ({ "--d": n }) as CSSProperties;
 
-export default function AuthPilot() {
+export default function AuthPilot({ cards }: { cards: readonly GuideCard[] }) {
+  const fieldTested = cards.filter((g) => g.fieldTested).length;
+  const deep = cards.filter((g) => g.tier === "anchor").length;
+  const knownGuidePath = useCallback((v: string | null | undefined) => { const g = matchGuide(cards, v); return g ? `/guides/${g.slug}` : undefined; }, [cards]);
   const router = useRouter();
   const [target, setTarget] = useState("");
   const [running, setRunning] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export default function AuthPilot() {
     } finally {
       if (id === latest.current) setRunning(null);
     }
-  }, [authenticated, session, router]);
+  }, [authenticated, session, router, knownGuidePath]);
 
   // A shared link reruns that target's public-page check once. It never counts as the visitor's free check.
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function AuthPilot() {
     const known = knownGuidePath(shared);
     if (known) { router.replace(known); return; }
     queueMicrotask(() => { setTarget(shared); void check(shared, true); });
-  }, [check, router]);
+  }, [check, router, knownGuidePath]);
 
   const submit = (value = target) => {
     const query = value.trim();
@@ -114,6 +115,7 @@ export default function AuthPilot() {
     setSession((s) => (s ? { ...s, authenticated: false, email: null } : s));
   };
   const closeSignIn = useCallback(() => setShowSignIn(false), []);
+  useEffect(() => { if (copied !== "done" && copied !== "md") return; const t = window.setTimeout(() => setCopied(null), 2400); return () => window.clearTimeout(t); }, [copied]);
 
   const showHome = !report && !running && !error;
   const status = running ? `Checking ${running}…` : report ? `Result ready for ${report.name}.` : error ?? "";
@@ -143,7 +145,7 @@ export default function AuthPilot() {
             <h1 id="page-title" className="rise" style={delay(1)}>Connect <span className="shine">any app.</span></h1>
             <p className="sub rise" style={delay(2)}>Type an app. Get the steps, the wait, and what will block you — with sources.</p>
 
-            <SearchBox value={target} onChange={setTarget} onSubmit={(v) => submit(v)} running={Boolean(running)} placeholder={placeholder} style={delay(3)} />
+            <SearchBox cards={cards} value={target} onChange={setTarget} onSubmit={(v) => submit(v)} running={Boolean(running)} placeholder={placeholder} style={delay(3)} />
 
             <div className="try rise" style={delay(4)} aria-labelledby="live-title">
               <span id="live-title">Try a live check:</span>
@@ -157,13 +159,13 @@ export default function AuthPilot() {
           {showHome && (
             <>
               <dl className="strip reveal">
-                <div><dt>Provider guides</dt><dd><CountUp to={guides.length} /></dd></div>
+                <div><dt>Provider guides</dt><dd><CountUp to={cards.length} /></dd></div>
                 <div><dt>Deep, multi-path guides</dt><dd><CountUp to={deep} /></dd></div>
                 <div><dt>Field-tested by an agent</dt><dd><CountUp to={fieldTested} /></dd></div>
                 <div><dt>Approval waits we made up</dt><dd>0</dd></div>
               </dl>
 
-              <ProviderLibrary />
+              <ProviderLibrary cards={cards} />
 
               <section aria-labelledby="how-title" className="reveal">
                 <div className="section-title"><h2 id="how-title">How OAuth apps fit together</h2><p>Why setup can take an hour — or six weeks</p></div>

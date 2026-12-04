@@ -1,4 +1,4 @@
-import { difficultyLevel } from "@/lib/suggest";
+import { difficultyLevel } from "@/lib/catalog";
 
 /** Three-bar difficulty meter. The word is always shown, so colour is never the only signal. */
 export function Meter({ value, bare = false }: { value: string; bare?: boolean }) {

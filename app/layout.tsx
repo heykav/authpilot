@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   openGraph: { type: "website", siteName: "AuthPilot", title, description, url: "/" },
-  twitter: { card: "summary", title, description },
+  twitter: { card: "summary_large_image", title, description },
 };
 export const viewport: Viewport = { colorScheme: "dark", themeColor: "#090a0b" };
 
