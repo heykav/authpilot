@@ -222,3 +222,28 @@ svg { width: 16px; height: 16px; flex: none; }
   .stats, .stats.four { grid-template-columns: 1fr; }
   .stats > div { border-right: 0; }
 }
+
+/* ---- provider library ---- */
+.stats.four { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tag.unverified { background: #25282a; color: #b8bec1; }
+.library { display: grid; gap: 16px; }
+.library .section-title { margin-bottom: 0; }
+.library-tools { display: grid; gap: 12px; }
+.filter-box { display: flex; align-items: center; gap: 8px; padding: 0 14px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 10px; background: #0b0d0e; max-width: 420px; }
+.filter-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #d8ff5520; }
+.filter-box svg { color: #6d7478; }
+.filter-box input { flex: 1; min-width: 0; height: 42px; border: 0; background: transparent; outline: 0; font-size: 15px; }
+.cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.small { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: #151a0f; }
+.app-icon.small { width: 30px; height: 30px; font-size: 11px; border-radius: 8px; }
+.provider-rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.provider-rows a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); text-decoration: none; transition: border-color .15s, background .15s; }
+.provider-rows a:hover { border-color: #4a5530; background: var(--raised); }
+.row-text { display: grid; min-width: 0; }
+.row-text b { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.row-text em { font-style: normal; font-size: 11px; color: var(--accent); border: 1px solid #3c4725; border-radius: 99px; padding: 0 6px; }
+.row-text small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-more { display: flex; justify-content: center; }
+@media (max-width: 760px) { .provider-rows { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .provider-rows { grid-template-columns: 1fr; } }

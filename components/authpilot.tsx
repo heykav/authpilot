@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, ChevronRight, CircleAlert, Link2, LoaderCircle, Search } from "lucide-react";
-import { findGuide, guides, liveExamples } from "@/lib/guides";
+import { ArrowRight, Check, CircleAlert, Link2, LoaderCircle, Search } from "lucide-react";
+import { findGuide, liveExamples } from "@/lib/guides";
 import { FREE_RUN_KEY, store } from "@/lib/browser-store";
 import type { Report } from "@/lib/research";
 import { Brand } from "./brand";
+import { ProviderLibrary } from "./provider-library";
 import { ReportView } from "./report-view";
 import { SignInDialog, type GoogleStatus } from "./sign-in-dialog";
 
@@ -81,8 +82,6 @@ export default function AuthPilot() {
   };
   const closeSignIn = useCallback(() => setShowSignIn(false), []);
 
-  const q = target.trim().toLowerCase();
-  const matches = q ? guides.filter((g) => `${g.name} ${g.aliases.join(" ")}`.toLowerCase().includes(q)) : guides;
   const showHome = !report && !running && !error;
   const status = running ? `Checking ${running}…` : report ? `Result ready for ${report.name}.` : error ?? "";
 
@@ -122,24 +121,7 @@ export default function AuthPilot() {
         <div className="container page">
           {showHome && (
             <>
-              <section aria-labelledby="ready-title">
-                <div className="section-title"><h2 id="ready-title">Example guides</h2><p>Start here, or check any app above.</p></div>
-                {matches.length ? (
-                  <div className="card-grid">
-                    {matches.map((g) => (
-                      <Link key={g.slug} className="card app-card" href={`/guides/${g.slug}`}>
-                        <span className="card-top">
-                          <span className="app-icon" style={{ background: g.accent }} aria-hidden="true">{g.initials}</span>
-                          <span className={`pill ${g.difficulty.toLowerCase()}`}>{g.difficulty}</span>
-                        </span>
-                        <b>{g.name}</b>
-                        <small>{g.summary}</small>
-                        <span className="card-foot">{g.effort} hands-on <ChevronRight aria-hidden="true" /></span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : <p className="card muted pad-card">“{target.trim()}” isn’t in the ready-made list. Press <b>Get the guide</b> and we’ll check its public pages live.</p>}
-              </section>
+              <ProviderLibrary />
 
               <section aria-labelledby="what-title">
                 <div className="section-title"><h2 id="what-title">What you get</h2></div>

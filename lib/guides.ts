@@ -1,21 +1,15 @@
-export type Evidence = { claim: string; source: string; url?: string; status: "verified" | "estimated" | "tested" };
-export type Step = { text: string; human?: boolean };
-export type Guide = {
-  slug: string; name: string; domain: string; hosts: string[]; aliases: string[]; accent: string; initials: string;
-  difficulty: "Low" | "Medium" | "High"; effort: string; wait: string;
-  managed: boolean; decision: string; summary: string; scopeNote: string;
-  paths: { label: string; when: string; steps: Step[] }[];
-  blockers: { title: string; detail: string; action: string }[];
-  evidence: Evidence[];
-};
+import type { Category, Guide, Step } from "./guide-types.ts";
+import { conciseGuides } from "./providers.ts";
+export type { Category, Evidence, EvidenceStatus, Guide, Step } from "./guide-types.ts";
+export { categories } from "./guide-types.ts";
 
 // `a` = AuthPilot or your agent can prepare/check it. `h` = needs a person (a login, a submission, a recording).
 const a = (text: string): Step => ({ text });
 const h = (text: string): Step => ({ text, human: true });
 
-export const guides: Guide[] = [
+const anchorGuides: Guide[] = [
   {
-    slug:"google", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"High", effort:"1–3 hours", wait:"2 days–6+ weeks", managed:true,
+    slug:"google", tier:"anchor", category:"Productivity", authType:"OAuth 2.0", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"High", effort:"1–3 hours", wait:"2 days–6+ weeks", managed:true,
     decision:"Start managed unless you need your own brand, dedicated quota, or scopes outside Composio’s defaults.",
     summary:"Google is straightforward for basic identity scopes, but the path branches sharply once an app requests sensitive or restricted user data.",
     scopeNote:"The scope set is the decision point: non-sensitive can avoid scope verification; sensitive adds review; restricted can add an annual security assessment.",
@@ -36,7 +30,7 @@ export const guides: Guide[] = [
     ]
   },
   {
-    slug:"slack", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Medium", effort:"1–2 hours", wait:"Scope and distribution dependent", managed:true,
+    slug:"slack", tier:"anchor", category:"Communication", authType:"OAuth 2.0", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Medium", effort:"1–2 hours", wait:"Scope and distribution dependent", managed:true,
     decision:"Use managed auth for a prototype. Choose custom auth when you need your own Slack app identity, scopes, or commercial distribution.",
     summary:"Creating an internal Slack app is fast; cross-workspace distribution introduces workspace-admin approval and Marketplace policy branches.",
     scopeNote:"Bot and user token scopes are separate. Ask only for the methods and events your shipped features require.",
@@ -52,7 +46,7 @@ export const guides: Guide[] = [
     ]
   },
   {
-    slug:"github", name:"GitHub", domain:"github.com/settings/developers", hosts:["github.com"], aliases:["git hub"], accent:"#111827", initials:"GH", difficulty:"Low", effort:"20–45 minutes", wait:"Usually none; org approval varies", managed:true,
+    slug:"github", tier:"anchor", category:"Developer", authType:"OAuth 2.0 or GitHub App", name:"GitHub", domain:"github.com/settings/developers", hosts:["github.com"], aliases:["git hub"], accent:"#111827", initials:"GH", difficulty:"Low", effort:"20–45 minutes", wait:"Usually none; org approval varies", managed:true,
     decision:"Managed auth is the fastest path. Use your own OAuth app for branding and dedicated client identity; consider a GitHub App for finer repository permissions.",
     summary:"A basic OAuth app can be registered quickly, but organization access restrictions and SAML sessions create customer-specific blockers.",
     scopeNote:"Classic OAuth scopes can be broad. GitHub Apps provide a different, finer-grained permission and installation model.",
@@ -65,26 +59,78 @@ export const guides: Guide[] = [
     ]
   },
   {
-    slug:"notion", name:"Notion", domain:"developers.notion.com", hosts:["notion.com","notion.so"], aliases:["notion workspace"], accent:"#111111", initials:"N", difficulty:"Medium", effort:"30–90 minutes", wait:"Review only for public integrations", managed:true,
+    slug:"notion", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 or internal token", name:"Notion", domain:"developers.notion.com", hosts:["notion.com","notion.so"], aliases:["notion workspace"], accent:"#111111", initials:"N", difficulty:"Medium", effort:"30–90 minutes", wait:"Review only for public integrations", managed:true,
     decision:"Use managed auth for speed. Choose a public custom integration when users outside one workspace must authorize your branded app.",
     summary:"Internal integrations are quick; public OAuth requires a distribution setup, redirect URIs and a review-ready product surface.",
     scopeNote:"Notion capabilities and the pages users explicitly share both constrain effective access.",
     paths:[{label:"Internal",when:"One workspace or controlled use",steps:[h("Create an internal integration"),a("Select the capabilities you need"),h("Share target pages with the integration"),h("Use the token through the chosen auth config"),a("Verify least-privilege access")]},{label:"Public OAuth",when:"Many customers connect their workspaces",steps:[h("Convert or create a public integration"),a("Add redirect URIs and organization details"),a("Implement and test OAuth authorization"),a("Prepare the public integration information"),h("Submit for review when ready")]}],
     blockers:[{title:"Page not shared",detail:"A token alone does not grant access to every workspace page.",action:"Add an explicit page-sharing check to onboarding."}],
     evidence:[{claim:"Effective access depends on the integration capabilities and the pages a user shares with it.",source:"Notion authorization documentation",url:"https://developers.notion.com/docs/authorization",status:"verified"},{claim:"Effort and review timing are not stated provider SLAs and remain estimates/unknown.",source:"AuthPilot estimate",status:"estimated"}]
+  },
+  {
+    slug:"microsoft", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 / OpenID Connect (Microsoft Entra)", name:"Microsoft", domain:"entra.microsoft.com", hosts:["microsoft.com","microsoftonline.com","office.com","microsoft365.com","azure.com"], aliases:["microsoft 365","office 365","entra","entra id","azure ad","azure active directory","microsoft graph","outlook","teams","onedrive","sharepoint","azure"], accent:"#0078D4", initials:"MS", difficulty:"High", effort:"1–3 hours", wait:"No timeline published in the sources we checked; customer admin consent depends on each tenant", managed:false,
+    decision:"Check whether Composio’s catalog offers managed auth for the Microsoft service you need. Register your own Entra app when you need your own branding, a verified publisher name, or permissions outside the managed defaults.",
+    summary:"Registering a Microsoft Entra app is quick. The real work is who can consent: some permissions need a tenant admin, and a multitenant app that isn’t publisher-verified shows an “Unverified” label and can be blocked by customer policy.",
+    scopeNote:"The permission you request decides the path: low-risk delegated permissions can be consented to by users; high-privilege or application permissions need an administrator.",
+    paths:[
+      {label:"Prototype · one tenant",when:"Your own organization or a controlled test tenant",steps:[h("Sign in to Microsoft Entra and register an application"),a("Choose “single tenant” for supported account types"),a("Pick the smallest set of delegated Microsoft Graph permissions"),h("Add a redirect URI and create a client secret or certificate"),a("Run the sign-in flow and confirm the consent prompt lists only those permissions")]},
+      {label:"Production · many customer tenants",when:"Customers from other organizations connect your app",steps:[h("Register the app as multitenant"),a("Prepare consent text, privacy and terms links"),h("Complete publisher verification with a verified Microsoft AI Cloud Partner Program account"),a("Document which permissions need admin consent"),h("Send customers an admin-consent link where their tenant requires it")]},
+      {label:"Admin-only access",when:"Application permissions or high-privilege scopes",steps:[a("List each application permission and why it is needed"),h("Ask a customer tenant administrator to grant admin consent"),a("Test with an account that has no admin rights to confirm the failure is clear"),h("Customer admin reviews and approves in their own tenant")]}
+    ],
+    blockers:[
+      {title:"Admin consent",detail:"Some permissions, including high-privilege ones, cannot be consented to by an ordinary user; an administrator must grant consent.",action:"Separate admin-required permissions from user-consentable ones before onboarding customers."},
+      {title:"Unverified publisher",detail:"A multitenant app that isn’t publisher-verified shows “Unverified” in the consent prompt, and risk-based step-up consent can stop users from consenting to newly registered ones.",action:"Start publisher verification early; it needs a verified Microsoft AI Cloud Partner Program account."},
+      {title:"Microsoft-account registrations",detail:"An app registered with a personal Microsoft account cannot be publisher-verified.",action:"Register production apps with a Microsoft Entra work or school account."}
+    ],
+    evidence:[
+      {claim:"Registering an app in Microsoft Entra establishes a trust relationship with the Microsoft identity platform, and the “supported account types” setting decides who can use it (single tenant or multitenant).",source:"Microsoft Learn: Register an application",url:"https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app",status:"verified"},
+      {claim:"Depending on the permissions an application requires, an administrator may need to be the one who grants consent.",source:"Microsoft Learn: Overview of user and admin consent",url:"https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/user-admin-consent-overview",status:"verified"},
+      {claim:"Authentication requests are prompted for admin consent when consent wasn’t granted and a high-privilege permission is requested.",source:"Microsoft Learn: Permissions and consent overview",url:"https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview",status:"verified"},
+      {claim:"If an app isn’t publisher-verified, the consent prompt shows “Unverified” instead of a publisher name.",source:"Microsoft Learn: Application consent experience",url:"https://learn.microsoft.com/en-us/entra/identity-platform/application-consent-experience",status:"verified"},
+      {claim:"Publisher verification uses a verified Microsoft AI Cloud Partner Program account, and an app registered with a Microsoft account cannot be publisher-verified.",source:"Microsoft Learn: Publisher verification",url:"https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",status:"verified"},
+      {claim:"If risk-based step-up consent is enabled, users can’t consent to most newly registered multitenant apps that aren’t publisher-verified (Microsoft’s note dates this from November 2020).",source:"Microsoft Learn: Publisher verification",url:"https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",status:"verified"},
+      {claim:"Hands-on effort and difficulty are AuthPilot estimates. The pages we read state no approval or verification timeline, so none is claimed.",source:"AuthPilot estimate",status:"estimated"}
+    ]
+  },
+  {
+    slug:"salesforce", tier:"anchor", category:"CRM & Sales", authType:"OAuth 2.0 (external client apps; connected apps for existing integrations)", name:"Salesforce", domain:"developer.salesforce.com", hosts:["salesforce.com","force.com","my.salesforce.com"], aliases:["sfdc","salesforce crm","sales cloud","service cloud","salesforce platform","appexchange","agentexchange"], accent:"#00A1E0", initials:"SF", difficulty:"High", effort:"2–4 hours", wait:"Security review applies to AgentExchange distribution; no timeline in the sources we checked", managed:false,
+    decision:"Check whether Composio’s catalog offers managed auth for Salesforce. Use your own Salesforce external client app when you need your own branding, scopes, or a defined distribution model. Salesforce recommends external client apps over connected apps.",
+    summary:"Salesforce authorizes API access through OAuth 2.0 with an external client app. New connected apps are restricted as of Spring ’26, so new integrations should start from an external client app. Selling through AgentExchange adds a security review.",
+    scopeNote:"The path depends on where the app runs: your own org, customer orgs you are invited into, or a listing that must pass Salesforce’s security review.",
+    paths:[
+      {label:"Prototype · your own org",when:"Developer Edition org or sandbox",steps:[h("Create a Developer Edition org or use a development sandbox"),a("Use the Salesforce CLI to log in and read the access token for first API calls"),h("Create an external client app and enable its OAuth settings"),a("Choose the OAuth flow and the narrowest scopes"),a("Test REST API calls with the returned access token")]},
+      {label:"Customer orgs",when:"Customers connect their own Salesforce orgs",steps:[a("Decide the OAuth flow and write down every scope"),h("Create the external client app in your org and set callback URLs"),h("Customer administrator installs or approves the app in their org"),a("Optionally require DPoP to bind tokens to your client"),a("Test with an admin and with a standard user")]},
+      {label:"AgentExchange distribution",when:"Managed packages or Platform API solutions sold to many customers",steps:[a("Read Salesforce’s current security review requirements"),a("Prepare the solution and documentation for review"),h("Submit the solution for the AgentExchange security review"),h("Respond to Salesforce’s review findings")]}
+    ],
+    blockers:[
+      {title:"Connected app creation is restricted",detail:"Salesforce states that creating new connected apps is restricted as of Spring ’26; existing connected apps continue to work and external client apps are recommended.",action:"Build new integrations on external client apps; contact Salesforce Support if you must create a connected app."},
+      {title:"Org-level approval",detail:"Customer orgs control which apps may be installed and used, so an admin step is normal.",action:"Ship an admin-ready summary of the app, scopes and flow."},
+      {title:"Security review for distribution",detail:"Managed packages and Salesforce Platform API solutions on AgentExchange must pass Salesforce’s security review. The page we read gives no review duration.",action:"Plan the submission as its own workstream and do not promise a date."}
+    ],
+    evidence:[
+      {claim:"To authorize a client application for REST API access, Salesforce uses an external client app or a connected app together with an OAuth 2.0 flow.",source:"Salesforce REST API Developer Guide: Authorization",url:"https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/intro_oauth_and_connected_apps.htm",status:"verified"},
+      {claim:"Creating connected apps is restricted as of Spring ’26; existing connected apps keep working, and Salesforce recommends external client apps instead.",source:"Salesforce REST API Developer Guide: Authorization",url:"https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/intro_oauth_and_connected_apps.htm",status:"verified"},
+      {claim:"DPoP (binding a token to the client) is optional and is enabled in the OAuth settings of the external client app or connected app.",source:"Salesforce REST API Developer Guide: Authorization",url:"https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/intro_oauth_and_connected_apps.htm",status:"verified"},
+      {claim:"The REST API quick start uses the Salesforce CLI to obtain an access token, and is meant to be done in a Developer Edition org or development sandbox.",source:"Salesforce REST API Developer Guide: Quick Start, Step Two",url:"https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/quickstart_oauth.htm",status:"verified"},
+      {claim:"Managed packages, Salesforce Platform API solutions and Marketing Cloud Engagement API solutions must pass the AgentExchange security review to be distributed there. The page states no review duration.",source:"Salesforce ISVforce Guide: Security review",url:"https://developer.salesforce.com/docs/atlas.en-us.packagingGuide.meta/packagingGuide/security_review_overview.htm",status:"verified"},
+      {claim:"Hands-on effort and difficulty are AuthPilot estimates; no approval wait is claimed because the pages we read give none.",source:"AuthPilot estimate",status:"estimated"}
+    ]
   }
 ];
+
+export const guides: Guide[] = [...anchorGuides, ...conciseGuides];
+export const anchorCount = anchorGuides.length;
 
 export const guideBySlug = (slug: string) => guides.find((guide) => guide.slug === slug);
 
 const clean = (value: string) =>
   value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0].replace(/\s+/g, " ");
 
-/** Live-check chips: human label plus an explicit canonical site, so a bare name is never guessed (linear.com is not Linear). */
+/** Live-check chips: apps deliberately NOT in the library, each with an explicit canonical site so a bare name is never guessed. */
 export const liveExamples = [
-  { label: "Linear", target: "https://linear.app" },
-  { label: "HubSpot", target: "https://hubspot.com" },
-  { label: "Asana", target: "https://asana.com" },
+  { label: "Calendly", target: "https://calendly.com" },
+  { label: "Webflow", target: "https://webflow.com" },
+  { label: "Canva", target: "https://www.canva.com" },
 ] as const;
 
 /** Matches an app name, alias, or a website on one of the guide's own domains. Anything else is "not in the library". */

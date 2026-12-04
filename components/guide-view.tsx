@@ -6,7 +6,7 @@ import type { Guide } from "@/lib/guides";
 import { useProgress } from "@/lib/browser-store";
 import { Brand } from "./brand";
 
-const evidenceLabel = { verified: "From official source", estimated: "Our estimate", tested: "Tested" } as const;
+const evidenceLabel = { verified: "From official source", unverified: "Official link · not checked", estimated: "Our estimate", tested: "Tested" } as const;
 
 export default function GuideView({ guide }: { guide: Guide }) {
   const [path, setPath] = useState(0);
@@ -15,6 +15,8 @@ export default function GuideView({ guide }: { guide: Guide }) {
   const steps = guide.paths[path].steps;
   const doneCount = steps.filter((_, i) => completed[`${guide.slug}-${path}-${i}`]).length;
   const verified = guide.evidence.filter((e) => e.status === "verified").length;
+  const officialLinks = guide.evidence.filter((e) => e.url).length;
+  const concise = guide.tier === "concise";
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(`${location.origin}/guides/${guide.slug}`); setCopied("done"); } catch { setCopied("failed"); }
@@ -33,17 +35,18 @@ export default function GuideView({ guide }: { guide: Guide }) {
         <section className="guide-hero">
           <span className="app-icon large" style={{ background: guide.accent }} aria-hidden="true">{guide.initials}</span>
           <div>
-            <span className="kicker">Setup guide</span>
+            <span className="kicker">{concise ? "Concise guide" : "Deep guide"} · {guide.category}</span>
             <h1>{guide.name} OAuth</h1>
             <p>{guide.summary}</p>
           </div>
-          <div className="badge"><ShieldCheck aria-hidden="true" /><b>{verified} of {guide.evidence.length}</b><small>claims from official sources</small></div>
+          <div className="badge"><ShieldCheck aria-hidden="true" />{concise ? <><b>{officialLinks} official {officialLinks === 1 ? "source" : "sources"}</b><small>{verified ? "checked live" : "linked, not machine-checked"}</small></> : <><b>{verified} of {guide.evidence.length}</b><small>claims from official sources</small></>}</div>
         </section>
 
         <dl className="stats four">
           <div><dt>How hard</dt><dd>{guide.difficulty}</dd></div>
           <div><dt>Your active effort</dt><dd>{guide.effort}</dd></div>
           <div><dt>Wait for approval</dt><dd>{guide.wait}</dd></div>
+          <div><dt>Sign-in method</dt><dd>{guide.authType}</dd></div>
           <div><dt>Composio managed auth</dt><dd>{guide.managed ? "Available" : "Check catalog"}</dd></div>
         </dl>
 
@@ -87,7 +90,7 @@ export default function GuideView({ guide }: { guide: Guide }) {
 
         <section aria-labelledby="g-src" className="panel">
           <h2 id="g-src">Sources and how sure we are</h2>
-          <p className="muted">{verified} of {guide.evidence.length} claims come straight from the provider’s own pages. The rest are our estimates and are labelled.</p>
+          <p className="muted">{concise ? `${officialLinks} official ${officialLinks === 1 ? "link" : "links"}. ${verified ? "Pages marked “From official source” were fetched live and discuss authorization." : "These pages were not machine-checked, so treat the steps as a starting point and confirm them in the docs."} Effort and difficulty are our estimates; no approval timeline is claimed.` : `${verified} of ${guide.evidence.length} claims come straight from the provider’s own pages. The rest are our estimates and are labelled.`}</p>
           <ul className="evidence">
             {guide.evidence.map((e) => (
               <li key={e.claim}>
