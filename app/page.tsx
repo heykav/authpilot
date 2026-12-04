@@ -9,5 +9,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
   const raw = (await searchParams).investigate;
   const path = knownGuidePath(Array.isArray(raw) ? raw[0] : raw);
   if (path) redirect(path);
-  return <AuthPilot cards={guides.map(toCard)} />;
+  const concise = guides.filter((g) => g.tier === "concise").flatMap((g) => g.blockers);
+  return <AuthPilot cards={guides.map(toCard)} quoted={{ sourced: concise.filter((b) => b.source).length, total: concise.length }} />;
 }

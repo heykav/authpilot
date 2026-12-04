@@ -504,3 +504,11 @@ details.sources-box summary h2 { margin: 0; }
 .report-title .kicker svg { width: 14px; height: 14px; }
 .live-badge { background: linear-gradient(135deg, #1a2114, #23301a); color: var(--accent); border-color: #3c4725; }
 @media (max-width: 480px) { .live-badge { display: none; } }
+
+/* Blocker provenance: a verbatim quote from an official page, or an explicit "our note". */
+.blocker-src { display: block; margin: 10px 0 0; padding: 10px 12px; border-left: 2px solid #3a4a1d; background: #121512; border-radius: 0 8px 8px 0; color: #c9cfd1; font-size: 13.5px; line-height: 1.5; }
+.blocker-src .tag { margin-right: 8px; vertical-align: 1px; }
+.blocker-src a { color: var(--accent); white-space: nowrap; margin-left: 4px; }
+.blocker-src a svg { width: 12px; height: 12px; vertical-align: -1px; margin-left: 3px; }
+.blocker-src.note { border-left-color: #4a3a1d; background: transparent; padding: 6px 0 0 0; border-left: 0; }
+.own-card a { color: var(--accent); }

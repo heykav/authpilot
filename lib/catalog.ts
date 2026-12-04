@@ -3,12 +3,12 @@
 import type { Category, Guide } from "./guide-types.ts";
 
 /** The few fields the home page, search suggestions and related links need. */
-export type GuideCard = Pick<Guide, "slug" | "name" | "aliases" | "hosts" | "tier" | "category" | "difficulty" | "effort" | "summary" | "accent" | "initials" | "authType"> & { fieldTested: boolean };
+export type GuideCard = Pick<Guide, "slug" | "name" | "aliases" | "hosts" | "tier" | "category" | "difficulty" | "effort" | "summary" | "accent" | "initials" | "authType" | "managed"> & { fieldTested: boolean };
 export type Matchable = Pick<Guide, "slug" | "name" | "aliases" | "hosts"> & { tier?: Guide["tier"] };
 
 export const toCard = (g: Guide): GuideCard => ({
   slug: g.slug, name: g.name, aliases: g.aliases, hosts: g.hosts, tier: g.tier, category: g.category, difficulty: g.difficulty,
-  effort: g.effort, summary: g.summary, accent: g.accent, initials: g.initials, authType: g.authType, fieldTested: Boolean(g.fieldTest),
+  effort: g.effort, summary: g.summary, accent: g.accent, initials: g.initials, authType: g.authType, managed: g.managed, fieldTested: Boolean(g.fieldTest),
 });
 
 /** Live-check chips: apps deliberately NOT in the library, each with an explicit canonical site so a bare name is never guessed. */

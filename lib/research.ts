@@ -158,12 +158,25 @@ const patterns = {
   oauth: /oauth\s*2?(\.0)?|openid connect|authorization code (flow|grant)|authorize url|redirect ur[il]/i,
   apiKey: /api[ _-]?keys?\b|personal access tokens?|bearer token/i,
   register: /(create|register|set up|build)\s+(an?\s+|your\s+)?(new\s+)?(oauth\s+)?(app|application|integration|oauth client)|client[ _-]?(id|secret)/i,
-  review: /app review|app verification|verif(y|ied|ication) (your|the) (app|integration)|submit (your |the )?(app|integration|application) (for|to) (review|approval)|(submit|list|publish)[^.]{0,40}\b(marketplace|app (directory|store))|marketplace (review|listing|approval|submission)|partner program|approval process|review process|pending (review|approval)/i,
+  review: /app review|app verification|verif(y|ied|ication) (your|the) (app|integration)|submit (your |the )?(app|integration|application) (for|to) (review|approval)|(submit|list|publish)[^.]{0,40}\b(marketplace|app (directory|store))|marketplace (review|listing|approval|submission)|approval process|review process|pending (review|approval)/i,
   // Vendor compliance badges ("we are SOC 2 compliant") are deliberately not treated as requirements on the developer.
   heavy: /security assessment|security review|penetration test|pen test|restricted scopes?|annual (audit|assessment)/i,
 };
 export const has = (kind: keyof typeof patterns, pages: Page[]) => pages.some((p) => patterns[kind].test(p.text));
 const firstPage = (re: RegExp, pages: Page[]) => pages.find((p) => re.test(p.text));
+
+// Review and security requirements only count when a real prose sentence about apps or integrations states them.
+// A bare "Partner Program" menu link or a marketing line ("our approval process") must not make an app look harder.
+const DEV_CONTEXT = /\b(apps?|applications?|integrations?|developers?|api|oauth|client|scopes?|permissions?)\b/i;
+export function proseMatch(re: RegExp, pages: Page[]): { page: Page; quote: string } | null {
+  for (const page of pages) {
+    for (const m of page.text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`))) {
+      const quote = proseSentence(page.text, m.index ?? 0);
+      if (quote && DEV_CONTEXT.test(quote)) return { page, quote };
+    }
+  }
+  return null;
+}
 
 const nuancePatterns: { topic: string; re: RegExp; blocker: boolean }[] = [
   { topic: "Provider review", re: patterns.review, blocker: true },
@@ -193,7 +206,7 @@ export function proseSentence(text: string, index: number): string | null {
   // Menus and footers are runs of Capitalised Link Labels; real sentences are mostly lower-case words.
   const capitalised = words.filter((w) => /^[A-Z]/.test(w)).length;
   if (capitalised / words.length > 0.45) return null;
-  if (!/\b(is|are|be|must|can|will|need|needs|should|requires?|use|uses|have|has|get|create|request|include|expires?|allow|allows|support|supports|select|set)\b/i.test(sentence)) return null;
+  if (!/\b(is|are|be|must|can|will|need|needs|should|requires?|use|uses|have|has|get|create|request|include|expires?|allow|allows|support|supports|select|set|go|goes|take|takes|undergo|undergoes|pass|submit|submitted|approve|approved|review|reviewed|apply|applies)\b/i.test(sentence)) return null;
   return sentence;
 }
 
@@ -205,6 +218,7 @@ export function findNuances(pages: Page[], limit = 8): Nuance[] {
       for (const m of page.text.matchAll(new RegExp(n.re.source, n.re.flags.includes("g") ? n.re.flags : `${n.re.flags}g`))) {
         const quote = proseSentence(page.text, m.index ?? 0);
         if (!quote || out.some((o) => o.quote === quote)) continue;
+        if (n.blocker && !DEV_CONTEXT.test(quote)) continue;
         out.push({ topic: n.topic, quote, url: page.url, blocker: n.blocker });
         break found;
       }
@@ -355,8 +369,9 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   const oauth = has("oauth", pages);
   const apiKey = has("apiKey", pages);
   const register = has("register", pages);
-  let review = has("review", pages);
-  const heavy = has("heavy", pages);
+  const reviewHit = proseMatch(patterns.review, pages);
+  let review = Boolean(reviewHit);
+  const heavy = Boolean(proseMatch(patterns.heavy, pages));
   const stated = findStatedWait(pages);
 
   let aiFacts: AiFacts | null = null;
@@ -378,15 +393,18 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   const difficulty: Difficulty = !authFound ? "Unknown" : review && (heavy || stated) ? "Hard" : review ? "Moderate" : oauth && register ? "Easy" : apiKey && !oauth ? "Easy" : "Moderate";
   const effort = { Easy: "About 30–90 minutes", Moderate: "About 1–3 hours", Hard: "Half a day or more", Unknown: "Can’t tell yet" }[difficulty];
 
-  const authPages = pages.filter((p) => patterns.oauth.test(p.text) || patterns.apiKey.test(p.text) || patterns.review.test(p.text));
+  const reviewsOn = (p: Page) => Boolean(proseMatch(patterns.review, [p])) || aiFacts?.reviewQuote?.url === p.url;
+  const authPages = pages.filter((p) => patterns.oauth.test(p.text) || patterns.apiKey.test(p.text) || reviewsOn(p));
   const sources: Source[] = authPages.map((p) => ({
     label: p.title.length > 70 ? `${p.title.slice(0, 67)}…` : p.title,
     url: p.url,
-    mentions: [patterns.oauth.test(p.text) && "OAuth", patterns.register.test(p.text) && "app setup", patterns.review.test(p.text) && "review or approval", patterns.apiKey.test(p.text) && "API keys"].filter(Boolean) as string[],
+    mentions: [patterns.oauth.test(p.text) && "OAuth", patterns.register.test(p.text) && "app setup", reviewsOn(p) && "review or approval", patterns.apiKey.test(p.text) && "API keys"].filter(Boolean) as string[],
   }));
 
   const found = !authFound
-    ? `We read ${pages.length} public page${pages.length === 1 ? "" : "s"} from ${site} and didn’t find sign-in or OAuth instructions. That doesn’t mean there are none — the docs may be behind a login or on another site.`
+    ? guessedFromName
+      ? `We guessed ${site} from the name, read ${pages.length} public page${pages.length === 1 ? "" : "s"} there and found no sign-in or OAuth instructions. ${site} may not be the app you meant — paste its website or developer-docs link to check the right one.`
+      : `We read ${pages.length} public page${pages.length === 1 ? "" : "s"} from ${site} and didn’t find sign-in or OAuth instructions. That doesn’t mean there are none — the docs may be behind a login or on another site.`
     : oauth && !apiKey
       ? `${name} appears to let apps connect to users’ accounts with OAuth.${register ? " Its public pages mention creating an app and getting client credentials." : ""}${review ? " The pages also mention review or approval rules, so expect some provider sign-off." : " We didn’t see a review step on the pages we read."}`
       : oauth
@@ -399,7 +417,7 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   const authPage = firstPage(patterns.oauth, pages) ?? firstPage(patterns.apiKey, pages);
   const regPage = firstPage(patterns.register, pages);
   const scopePage = nuances.find((n) => n.topic === "Scopes");
-  const reviewPage = firstPage(patterns.review, pages) ?? (aiFacts?.reviewQuote ? pages.find((p) => p.url === aiFacts?.reviewQuote?.url) : undefined);
+  const reviewPage = reviewHit?.page ?? (aiFacts?.reviewQuote ? pages.find((p) => p.url === aiFacts?.reviewQuote?.url) : undefined);
   const trace: TraceStep[] = [
     { step: guessedFromName ? `Guess the website from the name (${rootHost(finalHost)})` : `Open ${rootHost(finalHost)}`, found: true, url: home.page.url },
     { step: "Find the developer or API docs", found: Boolean(docsPage), url: docsPage?.url },
@@ -420,14 +438,20 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     stated ? "Found a stated review time on a page and quoted it" : "Looked for a published review time and found none",
     deps.ai ? (aiFacts ? "Asked an AI model to double-check; kept only what it quoted from the pages" : "Asked an AI model to double-check; its answer didn’t hold up, so we used the page scan alone") : "Used a plain page scan (the AI double-check isn’t available here)",
   ];
-  const youDo = [
-    `Sign in to ${name}’s developer area and create the app (an agent shouldn’t hold your password)`,
-    "Accept the provider’s developer terms yourself — that’s the account owner’s decision",
-    "Choose the smallest set of permissions your agent really needs",
-    review ? "Submit the app for review if people outside your own account will connect" : "Test the connection with a real account",
-    ...(topics.has("Admin approval") ? ["Ask a customer admin to approve the app where their organization requires it"] : []),
-    "Keep the client secret in your own secret store, not in chat or code",
-  ];
+  // Only steps the pages give a reason for. Nothing here is generic boilerplate.
+  const youDo = !authFound
+    ? ["Find the app’s developer docs yourself (they may need a login) and paste the link here for a proper check"]
+    : [
+        oauth || register
+          ? `Sign in to ${name}’s developer area and create the app (an agent shouldn’t hold your password)`
+          : `Have each customer create an API key in their own ${name} account — there may be no app to register`,
+        ...(register ? ["Accept the provider’s developer terms yourself — that’s the account owner’s decision"] : []),
+        ...(oauth || topics.has("Scopes") ? ["Choose the smallest set of permissions your agent really needs"] : []),
+        ...(review ? ["Submit the app for the provider’s review before people outside your own account connect"] : []),
+        ...(topics.has("Admin approval") ? ["Ask a customer admin to approve the app where their organization requires it"] : []),
+        ...(topics.has("Partner program") ? ["Check whether the partner program applies to you before you build"] : []),
+        oauth ? "Keep the client secret in your own secret store, not in chat or code" : "Keep every API key in a secret store, not in chat or code",
+      ];
   const next = sources.length
     ? [
         `Open ${regPage ? "the app-registration page" : "the first source"} below and confirm how ${name} creates an app`,

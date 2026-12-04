@@ -173,3 +173,42 @@ test("display names come from the product, not marketing titles", () => {
   assert.equal(displayName("Acme | Platform", "acme.com"), "Acme");
   assert.equal(displayName("Docs", "developers.webflow.com"), "Webflow");
 });
+
+test("an affiliate 'Partner Program' menu link is not provider review (the Kajabi false positive)", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<nav><a href="/partners">Partner Program</a> <a href="/docs/auth">Developers</a></nav><p>Partner Program Earn commissions by referring new creators.</p>`),
+    "acme.com/docs/auth": html("Acme API · Authentication", "<p>Create an API key in your account settings to call the API. You can also use OAuth 2.0 to obtain an access token for your app.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.notEqual(r.difficulty.value, "Hard");
+  assert.doesNotMatch(r.found, /review/i);
+  assert.ok(!r.youDo.some((s) => /review/i.test(s)), "no review step without a review sentence");
+  assert.ok(!r.trace.find((t) => /review, approval/.test(t.step))!.found);
+  assert.ok(!r.sources.some((s) => s.mentions.includes("review or approval")));
+});
+
+test("a real review sentence about apps still counts", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<a href="/docs/oauth">OAuth</a>`),
+    "acme.com/docs/oauth": html("Acme OAuth", "<p>Register an app to get a client ID and client secret. Public apps must be submitted for app review before other users can install them.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.equal(r.difficulty.value, "Moderate");
+  assert.ok(r.youDo.some((s) => /review/i.test(s)));
+});
+
+test("'what you'll need to do' follows the findings: key-only apps get no OAuth chores", async () => {
+  const fetcher = site({
+    "acme.com/": html("Acme", `<a href="/docs/auth">API</a>`),
+    "acme.com/docs/auth": html("Acme API", "<p>Every request must include your API key in the Authorization header. You can create an API key on the settings page.</p>"),
+  });
+  const r = await investigate("https://acme.com", { fetcher, ai: null });
+  assert.ok(r.youDo.some((s) => /API key/.test(s)));
+  assert.ok(!r.youDo.some((s) => /client secret|developer terms|review/i.test(s)), r.youDo.join(" | "));
+});
+
+test("a guessed address with nothing on it says it may be the wrong site", async () => {
+  const fetcher = site({ "intranet.com/": html("Intranet", "<p>Welcome to our company page about intranets and teamwork.</p>") });
+  const r = await investigate("intranet", { fetcher, ai: null });
+  assert.match(r.found, /may not be the app you meant/);
+});

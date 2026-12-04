@@ -22,8 +22,8 @@ const TYPED = ["Zoom", "HubSpot", "calendly.com", "Linear", "https://webflow.com
 const AGENT_STEPS = ["Open the website", "Find the developer docs", "Read how apps sign in", "Look for review and approval rules", "Quote requirements word for word", "Cross-check with AI"];
 const delay = (n: number) => ({ "--d": n }) as CSSProperties;
 
-export default function AuthPilot({ cards }: { cards: readonly GuideCard[] }) {
-  const fieldTested = cards.filter((g) => g.fieldTested).length;
+export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard[]; quoted: { sourced: number; total: number } }) {
+  const managed = cards.filter((g) => g.managed).length;
   const deep = cards.filter((g) => g.tier === "anchor").length;
   const knownGuidePath = useCallback((v: string | null | undefined) => { const g = matchGuide(cards, v); return g ? `/guides/${g.slug}` : undefined; }, [cards]);
   const router = useRouter();
@@ -67,6 +67,9 @@ export default function AuthPilot({ cards }: { cards: readonly GuideCard[] }) {
       const res = await fetch("/api/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: value }) });
       const data = await res.json().catch(() => ({}));
       if (id !== latest.current) return;
+      // The server's daily cap: offer sign-in when it is possible, otherwise show the message.
+      if (res.status === 401 && data.signIn && session?.google.available) { setShowSignIn(true); return; }
+      if (data.kind === "guide" && typeof data.slug === "string") { router.push(`/guides/${data.slug}`); return; }
       if (!res.ok) throw new Error(data.error || (res.status === 429 ? "Too many checks in a minute. Please wait a moment and try again." : "Something went wrong. Please try again."));
       setReport(data as Report);
       history.replaceState(null, "", `/?investigate=${encodeURIComponent((data as Report).target)}`);
@@ -161,8 +164,8 @@ export default function AuthPilot({ cards }: { cards: readonly GuideCard[] }) {
               <dl className="strip reveal">
                 <div><dt>Provider guides</dt><dd><CountUp to={cards.length} /></dd></div>
                 <div><dt>Deep, multi-path guides</dt><dd><CountUp to={deep} /></dd></div>
-                <div><dt>Field-tested by an agent</dt><dd><CountUp to={fieldTested} /></dd></div>
-                <div><dt>Approval waits we made up</dt><dd>0</dd></div>
+                <div><dt>With Composio-managed OAuth</dt><dd><CountUp to={managed} /></dd></div>
+                <div><dt>Concise-guide blockers quoted from the docs</dt><dd><CountUp to={quoted.sourced} /><small> / {quoted.total}</small></dd></div>
               </dl>
 
               <ProviderLibrary cards={cards} />

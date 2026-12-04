@@ -1,6 +1,7 @@
 import type { Category, Guide, Step } from "./guide-types.ts";
 import { conciseGuides } from "./providers.ts";
 import { matchGuide } from "./catalog.ts";
+import { composioFor } from "./composio-catalog.ts";
 export type { Category, Evidence, EvidenceStatus, Guide, Step } from "./guide-types.ts";
 export { categories } from "./guide-types.ts";
 
@@ -8,9 +9,9 @@ export { categories } from "./guide-types.ts";
 const a = (text: string): Step => ({ text });
 const h = (text: string): Step => ({ text, human: true });
 
-const anchorGuides: Guide[] = [
+const anchorGuides: Omit<Guide, "composio">[] = [
   {
-    slug:"google", tier:"anchor", category:"Productivity", authType:"OAuth 2.0", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"High", effort:"15 min (basic sign-in, tested) to 3 hours", wait:"None for basic sign-in (tested); 2 days to 6+ weeks with sensitive or restricted scopes", managed:true,
+    slug:"google", tier:"anchor", category:"Productivity", authType:"OAuth 2.0", name:"Google", domain:"console.cloud.google.com", hosts:["google.com","googleapis.com"], aliases:["google cloud","gmail","google workspace","google drive","google calendar","google oauth"], accent:"#4285F4", initials:"G", difficulty:"Hard", effort:"15 min (basic sign-in, tested) to 3 hours", wait:"None for basic sign-in (tested); 2 days to 6+ weeks with sensitive or restricted scopes", managed:true,
     decision:"Start managed unless you need your own brand, dedicated quota, or scopes outside Composio’s defaults.",
     summary:"Google is straightforward for basic identity scopes — we did it end to end in about 15 minutes — but the path branches sharply once an app requests sensitive or restricted user data.",
     scopeNote:"The scope set is the decision point: non-sensitive can avoid scope verification; sensitive adds review; restricted can add an annual security assessment.",
@@ -51,7 +52,7 @@ const anchorGuides: Guide[] = [
     ]
   },
   {
-    slug:"slack", tier:"anchor", category:"Communication", authType:"OAuth 2.0", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Medium", effort:"1–2 hours", wait:"Scope and distribution dependent", managed:true,
+    slug:"slack", tier:"anchor", category:"Communication", authType:"OAuth 2.0", name:"Slack", domain:"api.slack.com/apps", hosts:["slack.com"], aliases:["slack app"], accent:"#4A154B", initials:"S", difficulty:"Moderate", effort:"1–2 hours", wait:"Scope and distribution dependent", managed:true,
     decision:"Use managed auth for a prototype. Choose custom auth when you need your own Slack app identity, scopes, or commercial distribution.",
     summary:"Creating an internal Slack app is fast; cross-workspace distribution introduces workspace-admin approval and Marketplace policy branches.",
     scopeNote:"Bot and user token scopes are separate. Ask only for the methods and events your shipped features require.",
@@ -67,7 +68,7 @@ const anchorGuides: Guide[] = [
     ]
   },
   {
-    slug:"github", tier:"anchor", category:"Developer", authType:"OAuth 2.0 or GitHub App", name:"GitHub", domain:"github.com/settings/developers", hosts:["github.com"], aliases:["git hub"], accent:"#111827", initials:"GH", difficulty:"Low", effort:"20–45 minutes", wait:"Usually none; org approval varies", managed:true,
+    slug:"github", tier:"anchor", category:"Developer", authType:"OAuth 2.0 or GitHub App", name:"GitHub", domain:"github.com/settings/developers", hosts:["github.com"], aliases:["git hub"], accent:"#111827", initials:"GH", difficulty:"Easy", effort:"20–45 minutes", wait:"Usually none; org approval varies", managed:true,
     decision:"Managed auth is the fastest path. Use your own OAuth app for branding and dedicated client identity; consider a GitHub App for finer repository permissions.",
     summary:"A basic OAuth app can be registered quickly — we did it and signed in end to end with no review — but organization access restrictions and SAML sessions create customer-specific blockers.",
     scopeNote:"Classic OAuth scopes can be broad. GitHub Apps provide a different, finer-grained permission and installation model.",
@@ -98,7 +99,7 @@ const anchorGuides: Guide[] = [
     ]
   },
   {
-    slug:"notion", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 or internal token", name:"Notion", domain:"developers.notion.com", hosts:["notion.com","notion.so"], aliases:["notion workspace"], accent:"#111111", initials:"N", difficulty:"Medium", effort:"30–90 minutes", wait:"Review only for public integrations", managed:true,
+    slug:"notion", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 or internal token", name:"Notion", domain:"developers.notion.com", hosts:["notion.com","notion.so"], aliases:["notion workspace"], accent:"#111111", initials:"N", difficulty:"Moderate", effort:"30–90 minutes", wait:"Review only for public integrations", managed:true,
     decision:"Use managed auth for speed. Choose a public custom integration when users outside one workspace must authorize your branded app.",
     summary:"Internal integrations are quick; public OAuth requires a distribution setup, redirect URIs and a review-ready product surface.",
     scopeNote:"Notion capabilities and the pages users explicitly share both constrain effective access.",
@@ -107,8 +108,8 @@ const anchorGuides: Guide[] = [
     evidence:[{claim:"Effective access depends on the integration capabilities and the pages a user shares with it.",source:"Notion authorization documentation",url:"https://developers.notion.com/docs/authorization",status:"verified"},{claim:"Effort and review timing are not stated provider SLAs and remain estimates/unknown.",source:"AuthPilot estimate",status:"estimated"}]
   },
   {
-    slug:"microsoft", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 / OpenID Connect (Microsoft Entra)", name:"Microsoft", domain:"entra.microsoft.com", hosts:["microsoft.com","microsoftonline.com","office.com","microsoft365.com","azure.com"], aliases:["microsoft 365","office 365","entra","entra id","azure ad","azure active directory","microsoft graph","outlook","teams","onedrive","sharepoint","azure"], accent:"#0078D4", initials:"MS", difficulty:"High", effort:"1–3 hours", wait:"No timeline published in the sources we checked; customer admin consent depends on each tenant", managed:false,
-    decision:"Check whether Composio’s catalog offers managed auth for the Microsoft service you need. Register your own Entra app when you need your own branding, a verified publisher name, or permissions outside the managed defaults.",
+    slug:"microsoft", tier:"anchor", category:"Productivity", authType:"OAuth 2.0 / OpenID Connect (Microsoft Entra)", name:"Microsoft", domain:"entra.microsoft.com", hosts:["microsoft.com","microsoftonline.com","office.com","microsoft365.com","azure.com"], aliases:["microsoft 365","office 365","entra","entra id","azure ad","azure active directory","microsoft graph","outlook","teams","onedrive","sharepoint","azure"], accent:"#0078D4", initials:"MS", difficulty:"Hard", effort:"1–3 hours", wait:"No timeline published in the sources we checked; customer admin consent depends on each tenant", managed:false,
+    decision:"Composio provides managed OAuth for Outlook, Teams and OneDrive (catalog checked 5 Dec 2026), so start there for those services. Register your own Entra app when you need your own branding, a verified publisher name, or permissions outside the managed defaults.",
     summary:"Registering a Microsoft Entra app is quick. The real work is who can consent: some permissions need a tenant admin, and a multitenant app that isn’t publisher-verified shows an “Unverified” label and can be blocked by customer policy.",
     scopeNote:"The permission you request decides the path: low-risk delegated permissions can be consented to by users; high-privilege or application permissions need an administrator.",
     paths:[
@@ -132,8 +133,8 @@ const anchorGuides: Guide[] = [
     ]
   },
   {
-    slug:"salesforce", tier:"anchor", category:"CRM & Sales", authType:"OAuth 2.0 (external client apps; connected apps for existing integrations)", name:"Salesforce", domain:"developer.salesforce.com", hosts:["salesforce.com","force.com","my.salesforce.com"], aliases:["sfdc","salesforce crm","sales cloud","service cloud","salesforce platform","appexchange","agentexchange"], accent:"#00A1E0", initials:"SF", difficulty:"High", effort:"2–4 hours", wait:"Security review applies to AgentExchange distribution; no timeline in the sources we checked", managed:false,
-    decision:"Check whether Composio’s catalog offers managed auth for Salesforce. Use your own Salesforce external client app when you need your own branding, scopes, or a defined distribution model. Salesforce recommends external client apps over connected apps.",
+    slug:"salesforce", tier:"anchor", category:"CRM & Sales", authType:"OAuth 2.0 (external client apps; connected apps for existing integrations)", name:"Salesforce", domain:"developer.salesforce.com", hosts:["salesforce.com","force.com","my.salesforce.com"], aliases:["sfdc","salesforce crm","sales cloud","service cloud","salesforce platform","appexchange","agentexchange"], accent:"#00A1E0", initials:"SF", difficulty:"Hard", effort:"2–4 hours", wait:"Security review applies to AgentExchange distribution; no timeline in the sources we checked", managed:false,
+    decision:"Composio provides managed OAuth for Salesforce (catalog checked 5 Dec 2026), so you can start there. Use your own Salesforce external client app when you need your own branding, scopes, or a defined distribution model. Salesforce recommends external client apps over connected apps.",
     summary:"Salesforce authorizes API access through OAuth 2.0 with an external client app. New connected apps are restricted as of Spring ’26, so new integrations should start from an external client app. Selling through AgentExchange adds a security review.",
     scopeNote:"The path depends on where the app runs: your own org, customer orgs you are invited into, or a listing that must pass Salesforce’s security review.",
     paths:[
@@ -157,7 +158,9 @@ const anchorGuides: Guide[] = [
   }
 ];
 
-export const guides: Guide[] = [...anchorGuides, ...conciseGuides];
+// Composio status for anchors comes from the same catalog check as the concise guides, never from hand-set flags.
+const anchors: Guide[] = anchorGuides.map((g) => { const composio = composioFor(g.slug); return { ...g, composio, managed: composio.kind === "managed" }; });
+export const guides: Guide[] = [...anchors, ...conciseGuides];
 export const anchorCount = anchorGuides.length;
 
 export const guideBySlug = (slug: string) => guides.find((guide) => guide.slug === slug);

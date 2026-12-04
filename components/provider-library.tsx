@@ -26,8 +26,8 @@ export function ProviderLibrary({ cards: guides }: { cards: readonly GuideCard[]
   return (
     <section aria-labelledby="library-title" className="library reveal">
       <div className="section-title">
-        <h2 id="library-title">{guides.length} source-backed provider guides</h2>
-        <p>{anchors} deep guides with several setup paths, {guides.length - anchors} concise guides with official links.</p>
+        <h2 id="library-title">{guides.length} provider guides</h2>
+        <p>{anchors} deep guides with several setup paths, {guides.length - anchors} concise guides built on official docs.</p>
       </div>
 
       <div className="library-tools">

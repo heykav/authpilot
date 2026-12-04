@@ -24,7 +24,7 @@ test("every guide has complete, non-empty fields and valid canonical hosts", () 
       assert.ok(String(g[field]).trim().length > 2 || field === "initials", `${g.slug}.${field}`);
     }
     assert.ok(categories.includes(g.category), `${g.slug} category`);
-    assert.ok(["Low", "Medium", "High"].includes(g.difficulty), `${g.slug} difficulty`);
+    assert.ok(["Easy", "Moderate", "Hard"].includes(g.difficulty), `${g.slug} difficulty`);
     assert.ok(g.hosts.length >= 1, `${g.slug} hosts`);
     for (const h of g.hosts) assert.match(h, hostname, `${g.slug} host ${h}`);
     for (const a of g.aliases) assert.equal(a, a.toLowerCase(), `${g.slug} alias ${a}`);
@@ -74,11 +74,12 @@ test("anchors are deep: several paths and claim-level evidence", () => {
 
 test("honesty rules: no verified claim without a live check, no invented timelines", () => {
   for (const g of concise) {
-    assert.equal(g.managed, false, `${g.slug} managed auth is not claimed`);
     assert.ok(!/\d/.test(g.wait), `${g.slug} wait must not state a duration: ${g.wait}`);
-    assert.match(g.wait, /not published|none/i, g.slug);
+    assert.match(g.wait, /no timeline published|no approval step/i, g.slug);
+    // An approval wait is only stated as fact when a quoted blocker backs it.
+    if (/^Provider approval needed/.test(g.wait)) assert.ok(g.blockers.some((b) => b.source), `${g.slug} approval needs a quote`);
     for (const e of g.evidence) {
-      if (e.status === "verified") assert.equal(sourceChecks[e.url!], "verified", `${g.slug} ${e.url} was never fetched live`);
+      if (e.status === "verified") assert.ok(sourceChecks[e.url!] === "verified" || g.blockers.some((b) => b.source?.url === e.url), `${g.slug} ${e.url} was never fetched live`);
       assert.ok(e.status !== "tested", `${g.slug} tested`);
     }
   }

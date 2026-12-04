@@ -8,12 +8,12 @@ export const contentType = "image/png";
 export const dynamicParams = false;
 export const generateStaticParams = () => guides.map((g) => ({ slug: g.slug }));
 
-const tone = { Low: "#8ed1a5", Medium: "#e6c27f", High: "#f0a79f" } as const;
+const tone = { Easy: "#8ed1a5", Moderate: "#e6c27f", Hard: "#f0a79f" } as const;
 
 /** Link-preview card for a guide: what someone sees when a guide is shared in Slack, X or a chat. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const g = guideBySlug((await params).slug)!;
-  const level = { Low: 1, Medium: 2, High: 3 }[g.difficulty];
+  const level = { Easy: 1, Moderate: 2, Hard: 3 }[g.difficulty];
   const waitText = shortEffort(g.wait);
   const wait = waitText.length > 92 ? `${waitText.slice(0, 90)}…` : waitText;
   return new ImageResponse(

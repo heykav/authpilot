@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bot, Check, CircleAlert, ExternalLink, FileText, FlaskConical, Link2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import type { Guide } from "@/lib/guides";
 import { shortEffort, type GuideCard } from "@/lib/catalog";
+import { composioShort, composioUrl, COMPOSIO_CHECKED } from "@/lib/composio-catalog";
 import { useProgress } from "@/lib/browser-store";
 import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
@@ -61,7 +62,7 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           <div><dt>Your active effort</dt><dd>{guide.effort}</dd></div>
           <div><dt>Wait for approval</dt><dd>{guide.wait}</dd></div>
           <div><dt>Sign-in method</dt><dd>{guide.authType}</dd></div>
-          <div><dt>Composio managed auth</dt><dd>{guide.managed ? "Available" : "Check catalog"}</dd></div>
+          <div><dt>In Composio’s catalog</dt><dd>{composioShort[guide.composio.kind]}</dd></div>
         </dl>
 
         <SectionNav items={[["steps", "Steps"], ...(test ? [["tried", "We tried it"] as [string, string]] : []), ["blockers", "Blockers"], ["own-app", "Own app?"], ["sources", "Sources"]]} />
@@ -122,10 +123,15 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
 
         <section id="blockers" aria-labelledby="g-block" className="reveal">
           <h2 id="g-block">What usually goes wrong</h2>
-          <p className="muted">Sort these out before you promise a launch date.</p>
+          <p className="muted">Sort these out before you promise a launch date.{concise && " Each one is either quoted from an official page or marked as our note to confirm."}</p>
           <div className="blockers">
             {guide.blockers.map((b) => (
-              <div key={b.title}><CircleAlert aria-hidden="true" /><span><b>{b.title}</b><p>{b.detail}</p><small>→ {b.action}</small></span></div>
+              <div key={b.title}><CircleAlert aria-hidden="true" /><span>
+                <b>{b.title}</b><p>{b.detail}</p><small>→ {b.action}</small>
+                {concise && (b.source
+                  ? <blockquote className="blocker-src"><span className="tag verified">From the docs</span>“{b.source.quote}” <a href={b.source.url} target="_blank" rel="noopener noreferrer">{new URL(b.source.url).hostname.replace(/^www\./, "")}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a></blockquote>
+                  : <span className="blocker-src note"><span className="tag estimated">Our note · not confirmed in the docs</span></span>)}
+              </span></div>
             ))}
           </div>
         </section>
@@ -135,11 +141,17 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           <p className="muted">Three pieces connect: the <b>provider OAuth app</b> (client ID, secret, consent screen, any review) → <b>your integration</b> (the auth config that uses it) → <b>each user’s connection</b> (their consent and tokens). You only register an app if you can’t borrow one.</p>
           <div className="own-grid">
             <div className={`own-card${guide.managed ? " pick" : ""}`}>
-              <small>{guide.managed ? "Listed as available" : `Check Composio’s catalog for ${guide.name}`}</small>
-              <b>Use Composio-managed auth</b>
-              <p>Composio’s own OAuth app handles the provider side, so there is nothing to register or get reviewed. Users see Composio’s app on the consent screen. Best for prototypes and standard scopes.</p>
+              <small>{composioShort[guide.composio.kind]} · checked {new Date(`${COMPOSIO_CHECKED}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</small>
+              <b>{guide.managed ? "Use Composio-managed auth" : guide.composio.kind === "absent" ? `${guide.name} isn’t in Composio’s catalog` : "Composio doesn’t provide the OAuth app"}</b>
+              <p>{guide.managed
+                ? "Composio’s own OAuth app handles the provider side, so there is nothing to register or get reviewed. Users see Composio’s app on the consent screen. Shared apps can hit shared rate limits as you grow."
+                : guide.composio.kind === "absent"
+                  ? "We found no toolkit page under this app’s name. Build a custom integration with your own app or credentials."
+                  : guide.composio.note ?? `Composio connects ${guide.name}, but you bring the credentials: register your own app (or have customers supply keys) and add them to a custom auth config.`}
+                {guide.composio.toolkits.length > 0 && <> {guide.composio.toolkits.map((t, i) => <span key={t.slug}>{i ? ", " : ""}<a href={composioUrl(t.slug)} target="_blank" rel="noopener noreferrer">{t.slug}<span className="visually-hidden"> toolkit (opens in a new tab)</span></a></span>)}</>}
+              </p>
             </div>
-            <div className="own-card">
+            <div className={`own-card${guide.managed ? "" : " pick"}`}>
               <small>This guide</small>
               <b>Bring your own OAuth app</b>
               <p>You register an app with {guide.name}: users see your brand, you control scopes and quota, and you own any review. Then add its client ID and secret to a custom auth config.</p>
