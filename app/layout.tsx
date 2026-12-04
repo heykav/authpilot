@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./composio.css";
 
 export const metadata: Metadata = {
   title: "AuthPilot — OAuth onboarding intelligence",
