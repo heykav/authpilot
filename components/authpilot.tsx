@@ -112,7 +112,7 @@ export default function AuthPilot() {
             </form>
 
             <div className="try" aria-labelledby="live-title">
-              <span id="live-title">Not in the list? Try a live check:</span>
+              <span id="live-title">Try an example:</span>
               {liveExamples.map((ex) => <button key={ex.label} className="chip" disabled={Boolean(running)} onClick={() => { setTarget(ex.label); submit(ex.target); }}>{ex.label}</button>)}
             </div>
             <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
@@ -123,7 +123,7 @@ export default function AuthPilot() {
           {showHome && (
             <>
               <section aria-labelledby="ready-title">
-                <div className="section-title"><h2 id="ready-title">Ready-made guides</h2><p>Open one instantly — no check needed.</p></div>
+                <div className="section-title"><h2 id="ready-title">Example guides</h2><p>Start here, or check any app above.</p></div>
                 {matches.length ? (
                   <div className="card-grid">
                     {matches.map((g) => (
