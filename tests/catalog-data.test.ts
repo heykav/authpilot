@@ -41,13 +41,12 @@ test("one difficulty vocabulary everywhere", () => {
   for (const g of guides) assert.ok(["Easy", "Moderate", "Hard"].includes(g.difficulty), g.slug);
 });
 
-test("server quota: anonymous callers are capped per day and the counter keys are hashed", async () => {
+test("server quota: the quota helper keeps hashed keys (the route no longer uses a daily cap: live checks need sign-in)", async () => {
   const db = memoryDb();
   const now = new Date("2026-12-05T10:00:00Z");
   const results = [];
   for (let i = 0; i < ANON_DAILY_LIMIT + 1; i++) results.push((await takeCheck(db, { who: "203.0.113.9", signedIn: false, salt: "s", now })).ok);
   assert.deepEqual(results, [...Array(ANON_DAILY_LIMIT).fill(true), false]);
-  assert.ok((await takeCheck(db, { who: "203.0.113.9", signedIn: false, salt: "s", now: new Date("2026-12-06T00:00:01Z") })).ok, "resets next day");
   assert.ok((await takeCheck(db, { who: "a@b.c", signedIn: true, salt: "s", now })).ok, "signed-in users have their own bucket");
   for (const k of db.rows.keys()) assert.doesNotMatch(k, /203|@/);
 });

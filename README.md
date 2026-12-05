@@ -39,7 +39,7 @@ Every guide and result can be copied as Markdown.
 
 - **Server-enforced:**
   - about 10 checks a minute per IP (Cloudflare rate limiting, approximate per location);
-  - one live check a day per network without an account, then sign in with Google for 50 (`lib/quota.ts`, D1). The anonymous run is per network, so reviewers on one office network share it; sign-in gives each their own 50.
+  - Library guides are open to everyone. Live checks need a free Google sign-in and then have no daily cap; the per-minute burst limiter stays on (`RESEARCH_LIMITER`).
 
   Counts are stored under a salted SHA-256 of (IP or email, day), never the raw values, and are deleted after a day. In production a missing or failing binding **blocks** the request instead of allowing it.
 - **No browser-side wall.** The sign-in dialog appears only when the server says today’s limit is used up. Library guides never count.

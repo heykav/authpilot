@@ -35,8 +35,8 @@ export function SignInDialog({ google, onClose }: { google: GoogleStatus | null;
       <div className="dialog" ref={card} role="dialog" aria-modal="true" aria-labelledby="signin-title" aria-describedby="signin-body">
         <button ref={closeButton} className="icon-button dialog-close" onClick={onClose} aria-label="Close"><X aria-hidden="true" /></button>
         <Brand />
-        <h2 id="signin-title">You’ve used today’s free live checks</h2>
-        <p id="signin-body">AuthPilot stays free. You get one free live check a day without an account; sign in with Google for up to 50. The library guides never need an account.</p>
+        <h2 id="signin-title">Sign in to run a live check</h2>
+        <p id="signin-body">AuthPilot stays free. Live checks are free and unlimited once you sign in with Google. The library guides never need an account.</p>
         {google?.available ? (
           <a className="google" href="/api/auth/google?next=/"><span aria-hidden="true">G</span> Continue with Google</a>
         ) : (

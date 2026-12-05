@@ -8,7 +8,7 @@ import { resolveQuery } from "@/lib/catalog";
 import { portalFor } from "@/lib/portals";
 import { SITE } from "@/lib/markdown";
 import { composioShort } from "@/lib/composio-catalog";
-import { takeCheck, type QuotaDb } from "@/lib/quota";
+import type { QuotaDb } from "@/lib/quota";
 
 const Input = z.object({ target: z.string().trim().min(2).max(300), live: z.boolean().optional() });
 type AiBinding = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
@@ -75,21 +75,8 @@ export async function POST(request: NextRequest) {
       }, { headers });
     }
 
-    // Daily cap, the only limit besides the burst limiter: one a day per network anonymously, 50 when signed in.
-    // The counter is an atomic upsert, so parallel requests cannot overshoot it.
-    const db = cfEnv().QUOTA_DB;
-    if (db) {
-      let quota: Awaited<ReturnType<typeof takeCheck>>;
-      try { quota = await takeCheck(db, { who: session?.email ?? clientIp(request), signedIn: Boolean(session), salt: process.env.AUTH_SECRET ?? "authpilot" }); }
-      catch { return NextResponse.json({ error: "Live checks are unavailable right now. Please try again shortly." }, { status: 503, headers }); }
-      if (!quota.ok) {
-        return session
-          ? NextResponse.json({ error: `You’ve used today’s ${quota.limit} live checks. They reset at midnight UTC.` }, { status: 429, headers })
-          : NextResponse.json({ error: "You’ve used today’s free live checks. Sign in with Google to run more.", signIn: true }, { status: 401, headers });
-      }
-    } else if (PRODUCTION) {
-      return NextResponse.json({ error: "Live checks are unavailable right now. Please try again shortly." }, { status: 503, headers });
-    }
+    // Live checks need a Google sign-in and then have no daily cap. The per-minute limiter above is the abuse guard.
+    if (!session) return NextResponse.json({ error: "Sign in with Google to run a live check. Library guides never need an account.", signIn: true }, { status: 401, headers });
 
     const report = await investigate(parsed.data.target, { ai: workersAi() });
     return NextResponse.json({ kind: "live", ...report }, { headers });

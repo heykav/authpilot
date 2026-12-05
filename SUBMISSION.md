@@ -39,7 +39,7 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 - **Static pages.** The home page and all 101 guides are served as prebuilt files, so a burst of traffic doesn’t hit the Worker’s CPU limit.
 - **Limits, enforced on the server:**
   - about 10 checks a minute per IP;
-  - One live check a day per network without an account, then sign in with Google for 50. The anonymous run is per network, so a panel in one office shares it. There is no browser-side wall.
+  - Library guides are open to everyone. Live checks need a free Google sign-in and then have no daily cap; a per-minute burst limiter stays on.
 
   The counts are stored as salted hashes in D1, never as raw IPs or emails. Protections fail closed in production.
 - **Google sign-in** is real (OAuth with PKCE, verified ID token, signed httpOnly cookie).

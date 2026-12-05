@@ -1,7 +1,7 @@
 // Server-side daily cap on live checks, stored in Cloudflare D1. The row key is a salted SHA-256 of
 // (who, day): an IP for anonymous visitors, the account email when signed in. Raw IPs and emails are never stored,
 // and rows older than a day are deleted. This is the only limit: there is no browser-side sign-in wall.
-export const ANON_DAILY_LIMIT = 1;
+export const ANON_DAILY_LIMIT = 0; // live checks need a Google sign-in; signed-in visitors are not capped (the per-minute limiter still applies)
 export const SIGNED_IN_DAILY_LIMIT = 50;
 
 export type QuotaDb = {
