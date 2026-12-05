@@ -116,4 +116,4 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
 
 ## Built by
 
-Krishna Anubhav · [GitHub](https://github.com/heykav) · [X @heykav](https://x.com/heykav) · [krishnaanubhav.com](https://krishnaanubhav.com)
+Krishna Anubhav · [LinkedIn](https://www.linkedin.com/in/krishnaanubhav/) · [GitHub](https://github.com/heykav) · [X @heykav](https://x.com/heykav) · [krishnaanubhav.com](https://krishnaanubhav.com)
