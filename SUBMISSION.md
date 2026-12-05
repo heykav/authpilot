@@ -9,9 +9,10 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 1. **Field-tested:** [/guides/google](https://authpilot.krishnaanubhav.com/guides/google) and [/guides/github](https://authpilot.krishnaanubhav.com/guides/github). See “We tried it”.
 2. **Deep and sourced:** [/guides/microsoft](https://authpilot.krishnaanubhav.com/guides/microsoft) and [/guides/salesforce](https://authpilot.krishnaanubhav.com/guides/salesforce).
 3. **Concise, with quoted blockers:** [/guides/dropbox](https://authpilot.krishnaanubhav.com/guides/dropbox). The 50-user production deadline is quoted from Dropbox’s own docs.
-4. **Live check of an app outside the library:** click Calendly, Webflow or Eventbrite on the home page, or type any app.
-5. **Evidence and known misses:** [/evidence](https://authpilot.krishnaanubhav.com/evidence).
-6. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `POST /api/research`.
+4. **Live check of an app outside the library:** sign in with Google (free), then click Calendly, Webflow or Eventbrite, or type any app.
+5. **For Composio’s team:** [/for-composio](https://authpilot.krishnaanubhav.com/for-composio) lists eight apps where Composio-managed OAuth is missing and the provider’s docs state a gate. [Decisions note](https://github.com/heykav/authpilot/blob/main/docs/DECISIONS.md).
+6. **Evidence and known misses:** [/evidence](https://authpilot.krishnaanubhav.com/evidence).
+7. **For agents:** [/llms.txt](https://authpilot.krishnaanubhav.com/llms.txt), [/api/guides](https://authpilot.krishnaanubhav.com/api/guides), `POST /api/research`.
 
 ## What’s in it
 
@@ -39,9 +40,9 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 - **Static pages.** The home page and all 101 guides are served as prebuilt files, so a burst of traffic doesn’t hit the Worker’s CPU limit.
 - **Limits, enforced on the server:**
   - about 10 checks a minute per IP;
-  - Library guides are open to everyone. Live checks need a free Google sign-in and then have no daily cap; a per-minute burst limiter stays on.
+  - library guides are open to everyone. Live checks need a free Google sign-in and then have no daily cap; a per-minute burst limiter stays on.
 
-  The counts are stored as salted hashes in D1, never as raw IPs or emails. Protections fail closed in production.
+  Protections fail closed in production.
 - **Google sign-in** is real (OAuth with PKCE, verified ID token, signed httpOnly cookie).
 
 ## What remains uncertain

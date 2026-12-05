@@ -41,8 +41,8 @@ Every guide and result can be copied as Markdown.
   - about 10 checks a minute per IP (Cloudflare rate limiting, approximate per location);
   - Library guides are open to everyone. Live checks need a free Google sign-in and then have no daily cap; the per-minute burst limiter stays on (`RESEARCH_LIMITER`).
 
-  Counts are stored under a salted SHA-256 of (IP or email, day), never the raw values, and are deleted after a day. In production a missing or failing binding **blocks** the request instead of allowing it.
-- **No browser-side wall.** The sign-in dialog appears only when the server says today’s limit is used up. Library guides never count.
+  In production a missing or failing limiter binding **blocks** the request instead of allowing it.
+- **No browser-side wall.** The server returns 401 for a live check without a session, and the page then shows the Google sign-in dialog. Library guides never need it.
 - **Google sign-in:** state, nonce and PKCE are kept in a signed short-lived cookie. The callback checks state and the ID-token claims (issuer, audience, nonce, expiry, verified email), then sets a signed `httpOnly`, `Secure`, `SameSite=Lax` session cookie (30 days). Only same-site `next` paths are honoured. Code: `lib/auth.ts`, `app/api/auth/*`. Secrets (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AUTH_SECRET`) are Worker secrets; without them sign-in is off.
 
 ## AI use (never trusted blindly)
@@ -78,7 +78,7 @@ npm run deploy   # OpenNext build + static pages + Cloudflare deploy (needs a lo
 
 `wrangler.toml` declares:
 - the `authpilot` worker;
-- the `AI`, `RESEARCH_LIMITER` (10 / 60 s) and `QUOTA_DB` (D1 `authpilot-quota`) bindings;
+- the `AI`, `RESEARCH_LIMITER` (10 / 60 s) and `QUOTA_DB` (D1 `authpilot-quota`, no longer used by the route) bindings;
 - assets, observability, and the custom domain.
 
 Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict referrer policy and COOP.
@@ -102,7 +102,6 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
   - the investigator (with injected fetch, including the Partner-Program false positive);
   - AI validation, Markdown output and auth;
   - name resolution (“Meta”, typos, Teams), the docs map for known apps, junk-quote filters, key facts and icon coverage;
-  - the quota;
   - security.
 
 ## Limitations
@@ -113,6 +112,12 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
 - Only Google and GitHub are field-tested. Slack was not (no workspace was available).
 - Freshdesk’s icon is the Freshworks mark, because that is what Freshdesk’s own site serves.
 - Provider-console sign-in, accepting terms and review submissions remain human steps.
+
+## More
+
+- [For Composio: where customers get stuck](https://authpilot.krishnaanubhav.com/for-composio): eight apps with no managed OAuth and a gate quoted from the provider’s docs.
+- [Decisions](docs/DECISIONS.md): why it is built this way and what was cut.
+- [Evidence and known misses](https://authpilot.krishnaanubhav.com/evidence).
 
 ## Built by
 
