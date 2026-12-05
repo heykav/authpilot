@@ -20,6 +20,7 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
         </div>
       </header>
 
+      <p className="reliability" role="note">Researched guidance, not a guarantee. AuthPilot may miss requirements hidden behind provider logins or unpublished review processes, and “none found” means “not confirmed”, not “none exists”.</p>
       <section aria-labelledby="r-found">
         <h3 id="r-found" className="kicker">What we found</h3>
         <p className="lede">{report.found}</p>

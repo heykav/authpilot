@@ -3,7 +3,7 @@ import "./globals.css";
 import { MotionLayer } from "@/components/motion";
 
 const title = "AuthPilot: what it takes to connect an app with OAuth";
-const description = "Type an app or paste its website to get a plain-language OAuth setup guide: difficulty, hands-on effort, approval waits, and what you or your AI agent must do. Free.";
+const description = "Type an app or paste its website to get a plain-language OAuth setup guide: difficulty, hands-on effort, approval waits, and what you or your AI agent must do.";
 
 export const metadata: Metadata = {
   // Domain configured as the Worker custom-domain route in wrangler.toml.

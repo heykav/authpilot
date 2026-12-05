@@ -6,7 +6,7 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 
 ## How it works
 
-1. **Known apps open a guide.** There are 100 guides at `/guides/<slug>`, each with the provider’s official icon. Names, aliases and the app’s own domains all resolve to the right guide. Ambiguous names (“Meta”, “Amazon”) ask which app you mean; likely typos (“Slak”) suggest the guide first, with an option to check the name live anyway.
+1. **Known apps open a guide.** There are 101 guides at `/guides/<slug>`, each with the provider’s official icon. Names, aliases and the app’s own domains all resolve to the right guide. Ambiguous names (“Meta”, “Amazon”) ask which app you mean; likely typos (“Slak”) suggest the guide first, with an option to check the name live anyway.
 2. **Anything else runs a live check** (`POST /api/research`), and the answer appears in the same window. A result link (`/?investigate=<site>`) reruns the check; it is not a snapshot.
 
 **Guides** show:
@@ -58,9 +58,9 @@ Otherwise it is discarded. The model never writes conclusions, scopes, prices or
 ## Data provenance
 
 - **Anchor guides (6):** claim-level sources. Microsoft and Salesforce were checked against live pages on 2026-12-04; Google’s two key claims and GitHub’s were tested first-hand.
-- **Concise guides (94):**
+- **Starter guides (95):**
   - **Source pages:** `scripts/verify-sources.ts` fetched every source page on 2026-12-05. 85 of 95 loaded and discuss authorization (`lib/source-checks.ts`); the other 10 are labelled *not checked*.
-  - **Blockers:** 51 of 98 are backed by a verbatim official sentence (`lib/blocker-sources.ts`, matched by script and read by hand); the rest are labelled as notes.
+  - **Blockers:** 54 of 101 are backed by a verbatim official sentence (`lib/blocker-sources.ts`, matched by script and read by hand); the rest are labelled as notes.
   - **Waits:** no wait duration is stated anywhere. “Provider approval needed” appears only when a quoted blocker supports it.
 - **Composio status** (`lib/composio-catalog.ts`): read from `docs.composio.dev/toolkits/<slug>` on 2026-12-05. 48 apps have managed OAuth, 26 are bring-your-own OAuth app, 14 use keys or client credentials, 1 has only a related toolkit, and 11 aren’t listed. Re-check before relying on it later.
 
@@ -113,3 +113,7 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
 - Only Google and GitHub are field-tested. Slack was not (no workspace was available).
 - Freshdesk’s icon is the Freshworks mark, because that is what Freshdesk’s own site serves.
 - Provider-console sign-in, accepting terms and review submissions remain human steps.
+
+## Built by
+
+Krishna Anubhav · [GitHub](https://github.com/heykav) · [X @heykav](https://x.com/heykav) · [krishnaanubhav.com](https://krishnaanubhav.com)

@@ -52,6 +52,7 @@ export default function Evidence() {
 
       <h2>How often the live checker is wrong</h2>
       <p>We ran the live checker (page scan only, no AI) on {accuracy.length} library apps whose answers we already know, starting at each app’s official auth docs, and asked two things: does it find OAuth, and does it find whether public apps need the provider’s review? Run on {ACCURACY_RUN} with <a href={`${REPO}/blob/main/scripts/accuracy.ts`}>scripts/accuracy.ts</a>.</p>
+      <p><b>Read this score with care.</b> Every test starts from the correct docs page, so it does not test what a reviewer types into the box. Half the apps have no review step, which pads “fully right”. And the “no review” labels for Asana and Notion are our reading of mixed docs: Asana’s directory listing is optional, but Notion’s own guide says public integrations are reviewed.</p>
       <ul>
         <li><b>{tuned.ok} of {tuned.of}</b> fully right on the set we tuned the rules against (it was {FIRST_RUN_TUNED.both} of {FIRST_RUN_TUNED.of} before tuning).</li>
         <li><b>{held.ok} of {held.of}</b> fully right on {held.of} apps held out until after tuning. This is the fairer number.</li>

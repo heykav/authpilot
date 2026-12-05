@@ -539,3 +539,5 @@ details.sources-box summary h2 { margin: 0; }
 .legal ol.stuck { padding-left: 22px; display: grid; gap: 18px; }
 .legal ol.stuck h2 { font-size: 18px; margin: 0 0 4px; }
 .legal ol.stuck h2 small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.reliability { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--muted); font-size: 13px; }
+.built-by { display: block; }

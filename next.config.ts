@@ -30,7 +30,11 @@ const nextConfig: NextConfig = {
     return [
       // HTML documents must revalidate so a deploy never serves old markup that points at old client code.
       // /_next/static (content-hashed) keeps Next's immutable caching: it is excluded here.
-      { source: "/((?!_next/static|_next/image).*)", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      { source: "/((?!_next/static|_next/image|api/).*)", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      // Sign-in, session and research responses carry cookies or per-user results: never cacheable by anyone.
+      { source: "/api/auth/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/api/session", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      { source: "/api/research", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/:path*", headers: security },
     ];
   },

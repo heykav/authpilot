@@ -75,7 +75,7 @@ export function resolveQuery<T extends Matchable>(list: readonly T[], query: str
   const max = q.length <= 5 ? 1 : 2;
   const close = list
     .map((g) => ({ g, d: Math.min(...[g.name.toLowerCase(), g.slug, ...g.aliases].map((n) => editDistance(q, n, max))) }))
-    .filter((x) => x.d <= max)
+    .filter((x) => x.d <= max && x.g.name[0].toLowerCase() === q[0])
     .sort((a, b) => a.d - b.d || a.g.name.localeCompare(b.g.name))
     .slice(0, 3)
     .map((x) => x.g);
