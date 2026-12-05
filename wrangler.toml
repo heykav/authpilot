@@ -21,8 +21,3 @@ name = "RESEARCH_LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
-# Daily cap on live checks (lib/quota.ts): salted hashes of IP or account + day, deleted after a day.
-[[d1_databases]]
-binding = "QUOTA_DB"
-database_name = "authpilot-quota"
-database_id = "a04cf2b7-5046-472d-a4ec-75da88ea3582"

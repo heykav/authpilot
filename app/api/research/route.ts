@@ -8,7 +8,6 @@ import { resolveQuery } from "@/lib/catalog";
 import { portalFor } from "@/lib/portals";
 import { SITE } from "@/lib/markdown";
 import { composioShort } from "@/lib/composio-catalog";
-import type { QuotaDb } from "@/lib/quota";
 
 const Input = z.object({ target: z.string().trim().min(2).max(300), live: z.boolean().optional() });
 type AiBinding = { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
@@ -18,7 +17,7 @@ const MAX_BODY = 2048;
 // Protections fail closed in production: a missing binding or a failing check blocks the request rather than
 // waving it through. Locally (`next dev`) the bindings don't exist and nothing is limited.
 const PRODUCTION = process.env.NODE_ENV === "production";
-type Env = { RESEARCH_LIMITER?: RateLimiter; QUOTA_DB?: QuotaDb; AI?: AiBinding };
+type Env = { RESEARCH_LIMITER?: RateLimiter; AI?: AiBinding };
 const cfEnv = (): Env => { try { return (getCloudflareContext() as unknown as { env: Env }).env; } catch { return {}; } };
 const clientIp = (request: NextRequest) => request.headers.get("cf-connecting-ip") ?? "unknown";
 

@@ -78,7 +78,7 @@ npm run deploy   # OpenNext build + static pages + Cloudflare deploy (needs a lo
 
 `wrangler.toml` declares:
 - the `authpilot` worker;
-- the `AI`, `RESEARCH_LIMITER` (10 / 60 s) and `QUOTA_DB` (D1 `authpilot-quota`, no longer used by the route) bindings;
+- the `AI` and `RESEARCH_LIMITER` (10 / 60 s) bindings;
 - assets, observability, and the custom domain.
 
 Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict referrer policy and COOP.
