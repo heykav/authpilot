@@ -78,7 +78,7 @@ export const composioCatalog: Record<string, ComposioEntry> = {
   "gorgias": {"toolkits": [{"slug": "gorgias", "managed": true, "schemes": ["OAuth2", "API Key"]}]},
   "servicenow": {"toolkits": [{"slug": "servicenow", "managed": false, "schemes": ["OAuth2", "BASIC", "S2S_OAUTH2"]}]},
   "facebook": {"toolkits": [{"slug": "facebook", "managed": true, "schemes": ["OAuth2"]}]},
-  "x": {"toolkits": [{"slug": "twitter", "managed": false, "schemes": ["OAuth2"]}]},
+  "x": {"toolkits": [{"slug": "twitter", "managed": true, "schemes": ["OAuth2"]}]},
   "reddit": {"toolkits": [{"slug": "reddit", "managed": true, "schemes": ["OAuth2"]}]},
   "pinterest": {"toolkits": [{"slug": "pinterest", "managed": true, "schemes": ["OAuth2"]}]},
   "tiktok": {"toolkits": [{"slug": "tiktok", "managed": false, "schemes": ["OAuth2"]}]},

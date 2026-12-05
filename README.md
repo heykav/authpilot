@@ -62,7 +62,7 @@ Otherwise it is discarded. The model never writes conclusions, scopes, prices or
   - **Source pages:** `scripts/verify-sources.ts` fetched every source page on 2026-12-05. 85 of 95 loaded and discuss authorization (`lib/source-checks.ts`); the other 10 are labelled *not checked*.
   - **Blockers:** 54 of 101 are backed by a verbatim official sentence (`lib/blocker-sources.ts`, matched by script and read by hand); the rest are labelled as notes.
   - **Waits:** no wait duration is stated anywhere. “Provider approval needed” appears only when a quoted blocker supports it.
-- **Composio status** (`lib/composio-catalog.ts`): read from `docs.composio.dev/toolkits/<slug>` on 2026-12-05. 48 apps have managed OAuth, 26 are bring-your-own OAuth app, 14 use keys or client credentials, 1 has only a related toolkit, and 11 aren’t listed. Re-check before relying on it later.
+- **Composio status** (`lib/composio-catalog.ts`): read from `docs.composio.dev/toolkits/<slug>` on 2026-12-05. 49 apps have managed OAuth, 26 are bring-your-own OAuth app, 14 use keys or client credentials, 1 has only a related toolkit, and 11 aren’t listed. Re-check before relying on it later.
 
 ## Run and deploy
 

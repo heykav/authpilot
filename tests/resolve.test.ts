@@ -83,3 +83,18 @@ test("Spotify carries its real blockers, each quoted from Spotify's docs", () =>
 test("a one-letter match to a different product is not suggested (Loom is not Zoom)", () => {
   assert.equal(resolveQuery(guides, "loom").kind, "none");
 });
+
+test("regression: the search box and the API agree on typos", async () => {
+  const { suggestWithTypos, resolveQuery } = await import("../lib/catalog.ts");
+  const { guides } = await import("../lib/guides.ts");
+  for (const typo of ["spotfiy", "slak", "hubspt", "zom"]) {
+    const ui = suggestWithTypos(guides, typo).matches.map((g) => g.slug);
+    const r = resolveQuery(guides, typo);
+    const api = r.kind === "typo" ? r.options.map((g) => g.slug) : r.kind === "guide" ? [r.guide.slug] : [];
+    if (ui.length && api.length) assert.equal(ui[0], api[0], typo);
+  }
+  const s = suggestWithTypos(guides, "spotfiy");
+  assert.equal(s.guessed, true);
+  assert.equal(s.matches[0].slug, "spotify");
+  assert.equal(suggestWithTypos(guides, "spotify").guessed, false);
+});

@@ -104,6 +104,14 @@ export function suggestFrom<T extends Matchable>(list: readonly T[], query: stri
   return scored.sort((a, b) => b.score - a.score || a.g.name.localeCompare(b.g.name)).slice(0, limit).map((s) => s.g);
 }
 
+/** What the search box lists: prefix matches, or, when there are none, the same typo fixes the API gives ("spotfiy" → Spotify). */
+export function suggestWithTypos<T extends Matchable>(list: readonly T[], query: string, limit = 5): { matches: T[]; guessed: boolean } {
+  const direct = suggestFrom(list, query, limit);
+  if (direct.length) return { matches: direct, guessed: false };
+  const r = resolveQuery(list, query);
+  return r.kind === "typo" ? { matches: r.options, guessed: true } : { matches: [], guessed: false };
+}
+
 /** "15 min (basic sign-in, tested) to 3 hours" → "15 min to 3 hours" for tight spaces. */
 export const shortEffort = (effort: string) => effort.replace(/\s*\([^)]*\)/g, "").replace(/\s{2,}/g, " ").trim();
 

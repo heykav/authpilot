@@ -226,3 +226,16 @@ test("keys or tokens without OAuth on the page is 'couldn't confirm', never a gu
   assert.match(r.found, /couldn’t confirm whether it also offers OAuth/);
   assert.ok(!r.youDo.some((s) => /there may be no app/.test(s)));
 });
+
+test("regression: a guessed multi-word name that lands on a parked page falls back to the brand site and reports one host everywhere", async () => {
+  const fetcher = site({
+    "toggltrack.com/": "<html><body>This domain is parked</body></html>",
+    "toggl.com/": html("Toggl: Time Tracking", `<a href="/developers">Developers</a>`),
+    "toggl.com/developers": html("Toggl API", "<p>Authenticate with an API token.</p>"),
+  });
+  const r = await investigate("Toggl Track", { fetcher, ai: null });
+  assert.equal(r.target, "https://toggl.com/");
+  assert.ok(r.guessedFromName);
+  assert.match(r.trace[0].step, /toggl\.com/);
+  assert.doesNotMatch(JSON.stringify(r), /toggltrack/);
+});

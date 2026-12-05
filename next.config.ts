@@ -34,6 +34,9 @@ const nextConfig: NextConfig = {
       // Sign-in, session and research responses carry cookies or per-user results: never cacheable by anyone.
       { source: "/api/auth/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/api/session", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      // Public guide data is rebuilt on every deploy, so a shared cache may keep it for an hour, not a year.
+      { source: "/api/guides/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=3600" }] },
+      { source: "/api/guides", headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=3600" }] },
       { source: "/api/research", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
       { source: "/:path*", headers: security },
     ];

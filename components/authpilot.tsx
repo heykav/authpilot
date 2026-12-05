@@ -80,7 +80,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
     }
   }, [cards, session, router]);
 
-  // A shared link reruns that target's public-page check once. It never counts as the visitor's free check.
+  // A shared link reruns that target's public-page check. Live checks need a signed-in session, so a signed-out visitor is asked to sign in first.
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
@@ -161,6 +161,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
               <span id="live-title">Try a live check:</span>
               {liveExamples.map((ex) => <button key={ex.label} className="chip" disabled={Boolean(running)} onClick={() => { setTarget(ex.label); submit(ex.target); }}>{ex.label}</button>)}
             </div>
+            {session && !authenticated && <p className="live-note rise" style={delay(5)}>Library guides open instantly. Live checks of other apps need a free Google sign-in.</p>}
             <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
           </div>
         </section>
@@ -195,7 +196,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
               <ol className="agent-steps">
                 {AGENT_STEPS.map((s, i) => <li key={s} className={i < stepIndex ? "past" : i === stepIndex ? "now" : ""}>{s}</li>)}
               </ol>
-              <span className="muted">Usually 5–20 seconds. Every claim you’ll see links to the page it came from.</span>
+              <span className="muted">Usually 5–20 seconds. Quoted requirements link to their page; estimates are labelled.</span>
             </div>
           )}
 

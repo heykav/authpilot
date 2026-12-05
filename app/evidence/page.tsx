@@ -86,7 +86,10 @@ export default function Evidence() {
         <li>Facebook’s guide claimed App Review needs a screencast; its source didn’t say so, so the claim was removed. PagerDuty’s and Personio’s blockers contradicted their own docs and were corrected.</li>
         <li>The Slack guide cited a 2021 changelog and missed Slack’s May 2025 change: commercial apps outside the Marketplace are limited to 1 request a minute when reading message history. It now quotes that change and the Marketplace’s 10-install entry bar.</li>
         <li>Under a burst of a few hundred requests the site returned 500/503 (“Worker exceeded resource limits”). Pages are now served as prebuilt static files.</li>
-        <li>A browser-only “sign in after one check” wall protected nothing. It was replaced by a server-enforced daily limit.</li>
+        <li>A browser-only “sign in after one check” wall protected nothing. Live checks now require a Google sign-in that the server enforces; library guides stay open.</li>
+        <li>Typing “Toggl Track” guessed toggltrack.com, a parked page, and reported it as the site. A guessed multi-word name now falls back to the brand site (toggl.com) when the first guess has no real page, and the link, trace and summary name the same address.</li>
+        <li>Re-checking Composio’s catalog on 5 Dec 2026 found one change since the first read: X now lists Composio-managed OAuth. The 11 apps marked “not in the catalog” were re-checked and are still absent.</li>
+        <li>The search box suggested nothing for a typo like “spotfiy” while the API suggested Spotify. Both now use the same matching.</li>
       </ul>
 
       <h2>Still uncertain</h2>

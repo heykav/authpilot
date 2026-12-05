@@ -37,9 +37,9 @@ export function ProviderLibrary({ cards: guides }: { cards: readonly GuideCard[]
           <label className="visually-hidden" htmlFor={inputId}>Filter providers</label>
           <input id={inputId} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter providers…" autoComplete="off" />
         </div>
-        <div className="cats" role="group" aria-label="Filter by category">
+        <div className="cats" role="radiogroup" aria-label="Filter by category">
           {(["All", ...categories] as const).map((c) => (
-            <button key={c} className="chip small" aria-pressed={category === c} onClick={() => setCategory(c)}>{c}</button>
+            <button key={c} role="radio" aria-checked={category === c} className="chip small" onClick={() => setCategory(c)}>{c}</button>
           ))}
         </div>
       </div>

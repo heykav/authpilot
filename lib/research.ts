@@ -380,9 +380,11 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
   let home = await readPage(fetcher, url.toString(), 8000);
   // "Notion Calendar" → notioncalendar.com failed: try the brand alone (notion.com) before giving up.
   const words = input.trim().split(/\s+/);
-  if (!home && guessedFromName && words.length > 1) {
+  // "Toggl Track" → toggltrack.com can be a parked page with no title: prefer the brand alone (toggl.com) over it.
+  const untitled = (h: typeof home) => !h || h.page.title === new URL(h.page.url).hostname;
+  if (untitled(home) && guessedFromName && words.length > 1) {
     const first = words[0].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-    if (first.length >= 3) home = await readPage(fetcher, `https://${first}.com/`, 8000);
+    if (first.length >= 3) { const alt = await readPage(fetcher, `https://${first}.com/`, 8000); if (alt && !untitled(alt)) home = alt; }
   }
   if (!home) {
     throw new ResearchError(
@@ -527,7 +529,8 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
 
   return {
     name,
-    target: url.toString(),
+    // The address actually read, so the link, the trace and the summary always name the same site.
+    target: guessedFromName ? new URL(home.page.url).origin + "/" : url.toString(),
     guessedFromName,
     investigatedAt: (deps.now?.() ?? new Date()).toISOString(),
     found: foundText,
