@@ -36,30 +36,9 @@ export function MotionLayer() {
   return null;
 }
 
-/** Counts up to `to` once visible. Server and first paint render the final number, so nothing is ever wrong or blank. */
-export function CountUp({ to, duration = 900 }: { to: number; duration?: number }) {
-  const [value, setValue] = useState(to);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reduced()) return;
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (t: number) => {
-        const p = Math.min(1, (t - start) / duration);
-        setValue(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      setValue(0);
-      raf = requestAnimationFrame(tick);
-    });
-    io.observe(el);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); };
-  }, [to, duration]);
-  return <span ref={ref}>{value}</span>;
+/** Shows the real number from the first paint. (It used to count up from 0, which showed wrong stats before hydration.) */
+export function CountUp({ to }: { to: number; duration?: number }) {
+  return <span>{to}</span>;
 }
 
 /** Cycles through example names in a placeholder, typing them out. Static text when motion is reduced. */

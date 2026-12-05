@@ -88,14 +88,15 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
     const signin = params.get("signin");
     if (signin) {
       history.replaceState(null, "", "/");
+      document.documentElement.classList.remove("legacy");
       queueMicrotask(() => setError(signin === "failed" ? "Google sign-in didn’t complete. Please try again." : "Google sign-in isn’t available right now."));
       return;
     }
     const shared = params.get("investigate");
-    if (!shared) return;
+    if (!shared) { document.documentElement.classList.remove("legacy"); return; }
     const known = knownGuidePath(shared);
     if (known) { router.replace(known); return; }
-    queueMicrotask(() => { setTarget(shared); void check(shared, true); });
+    queueMicrotask(() => { setTarget(shared); void check(shared, true); document.documentElement.classList.remove("legacy"); });
   }, [check, router, knownGuidePath]);
 
   const submit = (value = target) => {
@@ -167,7 +168,7 @@ export default function AuthPilot({ cards, quoted }: { cards: readonly GuideCard
         <div className={`container page${showHome ? "" : " tight"}`}>
           {showHome && (
             <>
-              <dl className="strip reveal">
+              <dl className="strip">
                 <div><dt>Provider guides</dt><dd><CountUp to={cards.length} /></dd></div>
                 <div><dt>Deep, multi-path guides</dt><dd><CountUp to={deep} /></dd></div>
                 <div><dt>With Composio-managed OAuth</dt><dd><CountUp to={managed} /></dd></div>

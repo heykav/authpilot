@@ -47,6 +47,20 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
         </section>
       )}
 
+      <div className="columns two">
+        <section aria-labelledby="r-next">
+          <h3 id="r-next" className="kicker">What to do next</h3>
+          <ol className="steps">{report.next.map((s) => <li key={s}>{s}</li>)}</ol>
+        </section>
+        <section aria-labelledby="r-you">
+          <h3 id="r-you" className="kicker">What you’ll need to do</h3>
+          <ul className="ticks human">{report.youDo.map((s) => <li key={s}><UserRound aria-hidden="true" />{s}</li>)}</ul>
+        </section>
+      </div>
+
+      <details className="report-more">
+        <summary>See research and evidence ({report.sources.length} {report.sources.length === 1 ? "source" : "sources"})</summary>
+        <div>
       <section aria-labelledby="r-trace">
         <h3 id="r-trace" className="kicker">What the agent tried</h3>
         <ol className="trace stagger">
@@ -59,17 +73,6 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
           ))}
         </ol>
       </section>
-
-      <div className="columns two">
-        <section aria-labelledby="r-next">
-          <h3 id="r-next" className="kicker">What to do next</h3>
-          <ol className="steps">{report.next.map((s) => <li key={s}>{s}</li>)}</ol>
-        </section>
-        <section aria-labelledby="r-you">
-          <h3 id="r-you" className="kicker">What you’ll need to do</h3>
-          <ul className="ticks human">{report.youDo.map((s) => <li key={s}><UserRound aria-hidden="true" />{s}</li>)}</ul>
-        </section>
-      </div>
 
       <section aria-labelledby="r-src">
         <h3 id="r-src" className="kicker">Official sources we read</h3>
@@ -84,6 +87,9 @@ export const ReportView = forwardRef<HTMLHeadingElement, { report: Report }>(fun
           </ul>
         ) : <p className="muted">No pages with sign-in instructions were found, so there is nothing to cite yet.</p>}
       </section>
+
+        </div>
+      </details>
 
       <p className="fine">
         Checked {new Date(report.investigatedAt).toLocaleString()} from {report.sources.length ? "the pages above" : "the public website"}.

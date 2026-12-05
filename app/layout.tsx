@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   description,
   applicationName: "AuthPilot",
   alternates: { canonical: "/" },
+  icons: { icon: "/favicon.svg" },
   robots: { index: true, follow: true },
   openGraph: { type: "website", siteName: "AuthPilot", title, description, url: "/" },
   twitter: { card: "summary_large_image", title, description },
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <head>
         {/* Before first paint: mark JS (so reveal-on-scroll can start hidden) unless the user prefers reduced motion. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches?'still':'js')" }} />
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches?'still':'js');if(/[?&](investigate|signin)=/.test(location.search))document.documentElement.classList.add('legacy')" }} />
       </head>
       <body>
         {children}

@@ -74,9 +74,9 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
         <section id="steps" aria-labelledby="g-path">
           <h2 id="g-path">Pick your situation</h2>
           <p className="muted">{guide.scopeNote}</p>
-          <div className="path-tabs" role="group" aria-label="Situation">
+          <div className="path-tabs" role="radiogroup" aria-label="Situation" onKeyDown={(e) => { const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0; if (!d) return; e.preventDefault(); const n = (path + d + guide.paths.length) % guide.paths.length; setPath(n); (e.currentTarget.children[n] as HTMLElement).focus(); }}>
             {guide.paths.map((p, i) => (
-              <button key={p.label} aria-pressed={i === path} className={i === path ? "active" : ""} onClick={() => setPath(i)}>{p.label}<small>{p.when}</small></button>
+              <button key={p.label} role="radio" aria-checked={i === path} tabIndex={i === path ? 0 : -1} className={i === path ? "active" : ""} onClick={() => setPath(i)}>{p.label}<small>{p.when}</small></button>
             ))}
           </div>
           <div className="progress">

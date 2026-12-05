@@ -109,7 +109,7 @@ const rows: Row[] = [
     path: ["OAuth app", "Users connect their own Figma accounts", "*Create an app in Figma’s developer settings", "Set callback URL and scopes", "Run the authorization-code flow", "Handle token refresh"],
     blockers: [["Scope limits", "Available scopes depend on the endpoints you need.", "List endpoints first, then request only matching scopes."]],
     src: [["Figma: REST API authentication", "https://developers.figma.com/docs/rest-api/authentication/"]] },
-  { slug: "dropbox", name: "Dropbox", cat: "Productivity", auth: "OAuth 2.0 (PKCE supported)", hosts: ["dropbox.com"], d: "Easy", effort: "30–60 minutes",
+  { slug: "dropbox", name: "Dropbox", cat: "Productivity", auth: "OAuth 2.0 (PKCE supported)", hosts: ["dropbox.com"], d: "Moderate", effort: "30–60 minutes",
     summary: "Create an app in the Dropbox App Console, choose scoped access, then use the OAuth code flow with a refresh token.",
     path: ["Scoped app", "Customers connect their own Dropbox", "*Create an app in the App Console", "Select permissions and add a redirect URI", "Request offline access to get a refresh token", "Call the API with short-lived tokens"],
     blockers: [["Production status", "New apps start in development status with limited users until Dropbox approves production use.", "Check the app’s status in the console before inviting customers."]],

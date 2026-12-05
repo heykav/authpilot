@@ -2,7 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, LoaderCircle, Radar, Search } from "lucide-react";
-import { matchGuide, shortEffort, suggestFrom, type GuideCard } from "@/lib/catalog";
+import { matchGuide, resolveQuery, shortEffort, suggestFrom, type GuideCard } from "@/lib/catalog";
 import { Meter } from "./meter";
 import { AppIcon } from "@/components/app-icon";
 
@@ -29,7 +29,13 @@ export function SearchBox({ cards, value, onChange, onSubmit, running, placehold
   const [active, setActive] = useState(-1);
 
   const query = value.trim();
-  const matches = useMemo(() => suggestFrom(cards, query, 5), [cards, query]);
+  // No prefix match? Offer the same typo fixes the server does ("spotfiy" → Spotify), labelled as a guess.
+  const { matches, guessed } = useMemo(() => {
+    const direct = suggestFrom(cards, query, 5);
+    if (direct.length || query.length < 4) return { matches: direct, guessed: false };
+    const r = resolveQuery(cards, query);
+    return r.kind === "typo" ? { matches: r.options, guessed: true } : { matches: direct, guessed: false };
+  }, [cards, query]);
   const exact = Boolean(matchGuide(cards, query));
   const showLive = query.length >= 2 && !exact;
   const count = matches.length + (showLive ? 1 : 0);
@@ -89,7 +95,7 @@ export function SearchBox({ cards, value, onChange, onSubmit, running, placehold
           <li key={g.slug} id={optionId(i)} role="option" aria-selected={active === i} className={active === i ? "active" : ""}
             onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => choose(i)}>
             <AppIcon slug={g.slug} initials={g.initials} accent={g.accent} size="small" />
-            <span className="s-text"><b>{g.name}</b><small>{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
+            <span className="s-text"><b>{g.name}</b><small>{guessed ? "Did you mean this? · " : ""}{g.fieldTested ? "Field-tested · " : g.tier === "anchor" ? "Deep guide · " : ""}{shortEffort(g.effort)}</small></span>
             <Meter value={g.difficulty} />
             <BookOpen className="s-kind" aria-hidden="true" />
           </li>

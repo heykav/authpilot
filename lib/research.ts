@@ -531,14 +531,14 @@ export async function investigate(input: string, deps: Deps = {}): Promise<Repor
     guessedFromName,
     investigatedAt: (deps.now?.() ?? new Date()).toISOString(),
     found: foundText,
-    difficulty: { value: difficulty, label: authFound ? "estimate" : "unknown" },
+    difficulty: { value: difficulty, label: authFound && difficulty !== "Unknown" ? "estimate" : "unknown" },
     effort: { value: effort, label: authFound ? "estimate" : "unknown" },
     wait: stated
       ? { value: "Stated on the provider’s page", label: "found", quote: stated.quote }
       : review
-        ? { value: "Not published on the pages we read", label: "unknown", quote: aiFacts?.reviewQuote?.quote }
+        ? { value: "A review is mentioned; no timeline on the pages we read", label: "unknown", quote: aiFacts?.reviewQuote?.quote }
         : authFound
-          ? { value: "None mentioned", label: "unknown" }
+          ? { value: "Not confirmed on the pages we read", label: "unknown" }
           : { value: "Unknown", label: "unknown" },
     next,
     agentDid,
