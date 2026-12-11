@@ -7,9 +7,9 @@
 </picture>
 
 <p>
-<a href="https://authpilot.krishnaanubhav.com"><img src="https://img.shields.io/badge/live-demo-00FF66?style=for-the-badge&labelColor=090A09" alt="live: demo" /></a>
-<a href="https://github.com/heykav/authpilot"><img src="https://img.shields.io/badge/built%20with-TypeScript-B6FF2E?style=for-the-badge&labelColor=090A09&logo=typescript" alt="built with: TypeScript" /></a>
-<a href="https://github.com/heykav"><img src="https://img.shields.io/badge/more-heykav-F4F5F2?style=for-the-badge&labelColor=090A09" alt="more: heykav" /></a>
+<a href="https://authpilot.krishnaanubhav.com"><img src="https://img.shields.io/badge/live-demo-00e5ff?style=for-the-badge&labelColor=05060d" alt="live: demo" /></a>
+<a href="https://github.com/heykav/authpilot"><img src="https://img.shields.io/badge/built%20with-TypeScript-ff2bd6?style=for-the-badge&labelColor=05060d&logo=typescript" alt="built with: TypeScript" /></a>
+<a href="https://github.com/heykav"><img src="https://img.shields.io/badge/more-heykav-e8f1ff?style=for-the-badge&labelColor=05060d" alt="more: heykav" /></a>
 </p>
 
 <sub><a href="#how-it-works">How it works</a> · <a href="#for-agents">For agents</a> · <a href="#limits-and-sign-in">Limits and sign-in</a> · <a href="#ai-use-never-trusted-blindly">AI use (never trusted blindly)</a> · <a href="#data-provenance">Data provenance</a> · <a href="#run-and-deploy">Run and deploy</a> · <a href="#architecture">Architecture</a></sub>
