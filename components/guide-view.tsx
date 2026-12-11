@@ -6,6 +6,7 @@ import type { Guide } from "@/lib/guides";
 import { shortEffort, type GuideCard } from "@/lib/catalog";
 import { composioShort, composioUrl, COMPOSIO_CHECKED } from "@/lib/composio-catalog";
 import { useProgress } from "@/lib/browser-store";
+import { KEY_FACTS_CHECKED } from "@/lib/key-facts";
 import { guideToMarkdown } from "@/lib/markdown";
 import { Brand } from "./brand";
 import { Meter } from "./meter";
@@ -126,10 +127,10 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
         {guide.facts && (
           <section id="facts" aria-labelledby="g-facts" className="reveal">
             <h2 id="g-facts">Key facts from the docs</h2>
-            <p className="muted">Word for word from {guide.name}’s official OAuth docs, read by a person on 5 Dec 2026.</p>
+            <p className="muted">Word for word from {guide.name}’s official OAuth docs. Each quote links to the page it came from and shows when that page was read.</p>
             <ul className="facts">
               {guide.facts.map((f) => (
-                <li key={f.quote}><span className="tag verified">{f.topic}</span><blockquote>“{f.quote}”</blockquote> <a href={f.url} target="_blank" rel="noopener noreferrer">{new URL(f.url).hostname.replace(/^www\./, "")}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a></li>
+                <li key={f.quote}><span className="tag verified">{f.topic}</span><blockquote>“{f.quote}”</blockquote> <a href={f.url} target="_blank" rel="noopener noreferrer">{new URL(f.url).hostname.replace(/^www\./, "")}<ExternalLink aria-hidden="true" /><span className="visually-hidden"> (opens in a new tab)</span></a> <span className="muted">read {f.retrieved ?? KEY_FACTS_CHECKED}</span></li>
               ))}
             </ul>
           </section>

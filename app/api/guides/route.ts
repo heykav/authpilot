@@ -9,7 +9,7 @@ export function GET() {
   return Response.json(
     {
       count: guides.length,
-      liveCheck: { method: "POST", url: `${SITE}/api/research`, body: { target: "app name or website" }, note: "Known apps return { kind: \"guide\" } with this library’s guide; others return { kind: \"live\" }. Anonymous callers get 3 live checks per network per day." },
+      liveCheck: { method: "POST", url: `${SITE}/api/research`, body: { target: "app name or website" }, note: "Known apps return { kind: \"guide\" } with this library’s guide; others return { kind: \"live\" }. Live checks need a free Google sign-in (browser session); library guides never do." },
       composioCatalogChecked: COMPOSIO_CHECKED,
       guides: guides.map((g) => ({
         slug: g.slug, name: g.name, category: g.category, tier: g.tier, authType: g.authType,

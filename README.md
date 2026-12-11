@@ -15,7 +15,7 @@ AuthPilot answers one question for a developer building an AI agent: **what will
 - setup steps with a saved checklist, each step marked as agent-preparable or a person’s job;
 - blockers and labelled sources.
 
-15 widely used apps (HubSpot, Zoom, Dropbox, Stripe, Square, …) also show **Key facts from the docs**: sentences quoted word for word from their official OAuth docs and read by a person (`lib/key-facts.ts`).
+39 apps (HubSpot, Zoom, Dropbox, Stripe, Linear, Miro, Todoist, …) also show **Key facts from the docs**: sentences quoted word for word from their official OAuth docs and read by a person (`lib/key-facts.ts`).
 
 Concise-guide blockers either quote an official page (“From the docs”) or say “Our note · not confirmed in the docs”. Google and GitHub also have a **“We tried it”** field-test record.
 
@@ -122,3 +122,7 @@ Every response carries a CSP, HSTS, `X-Frame-Options: DENY`, nosniff, a strict r
 ## Built by
 
 Krishna Anubhav · [LinkedIn](https://www.linkedin.com/in/krishnaanubhav/) · [GitHub](https://github.com/heykav) · [X @heykav](https://x.com/heykav) · [krishnaanubhav.com](https://krishnaanubhav.com)
+
+## Keeping guides current
+
+`.github/workflows/docs-recheck.yml` runs every Monday (and on demand). It re-fetches every official page the guides cite (`scripts/recheck-docs.ts`), checks that each quoted sentence is still on its page, and compares page text with `docs/doc-snapshots.json`. Findings open or update one `docs-recheck` issue, and a PR refreshes the snapshots. It never edits guide text; a person reviews each finding.

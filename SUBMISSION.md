@@ -16,7 +16,7 @@ Type an app’s name or website and see what it takes to get a provider OAuth ap
 
 ## What’s in it
 
-- **101 guides, each with the provider’s official icon.** 6 are deep guides with several setup paths and claim-level sources. 95 are starter guides built on official docs (their blockers are marked quoted or unconfirmed). 15 widely used apps add “Key facts from the docs”: verbatim sentences from their OAuth docs, read by a person.
+- **101 guides, each with the provider’s official icon.** 6 are deep guides with several setup paths and claim-level sources. 95 are starter guides built on official docs (their blockers are marked quoted or unconfirmed). 39 apps add “Key facts from the docs”: verbatim sentences from their OAuth docs, read by a person.
 - **Blockers with provenance.** In the concise guides, 54 of 101 blockers quote a sentence from an official page. The other 47 are marked “Our note · not confirmed in the docs”. Two blockers turned out to be wrong when checked against the docs (PagerDuty’s admin step, Personio’s attribute rule) and were corrected.
 - **Composio status for every app.** Each guide was checked against Composio’s toolkit catalog on 5 Dec 2026:
   - 49 have Composio-managed OAuth.

@@ -2,6 +2,7 @@
 import type { Guide } from "./guide-types.ts";
 import type { Report } from "./research.ts";
 import { composioShort, COMPOSIO_CHECKED } from "./composio-catalog.ts";
+import { KEY_FACTS_CHECKED } from "./key-facts.ts";
 
 export const SITE = "https://authpilot.krishnaanubhav.com";
 
@@ -28,7 +29,7 @@ export function guideToMarkdown(g: Guide): string {
   for (const p of g.paths) {
     out.push(`### ${p.label}\n_${p.when}_\n\n${p.steps.map((s, i) => `${i + 1}. ${s.text}${s.human ? " — **you do this**" : " — an agent can prepare or check this"}`).join("\n")}`);
   }
-  if (g.facts) out.push(`## Key facts from the docs`, g.facts.map((f) => `- **${f.topic}:** “${f.quote}” — [${new URL(f.url).hostname}](${f.url})`).join("\n"));
+  if (g.facts) out.push(`## Key facts from the docs`, g.facts.map((f) => `- **${f.topic}:** “${f.quote}” — [${new URL(f.url).hostname}](${f.url}), read ${f.retrieved ?? KEY_FACTS_CHECKED}`).join("\n"));
   out.push(`## What usually goes wrong`, g.blockers.map((b) => `- **${b.title}.** ${b.detail} → ${b.action}${b.source ? `\n  > “${b.source.quote}” — [${new URL(b.source.url).hostname}](${b.source.url})` : g.tier === "concise" ? " _(AuthPilot note, not confirmed in the docs)_" : ""}`).join("\n"));
   if (g.fieldTest) {
     const t = g.fieldTest;

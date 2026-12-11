@@ -1,7 +1,10 @@
-// Key facts for 15 widely used apps: verbatim sentences from each provider's official OAuth docs, fetched on
-// 2026-12-05 and kept only after a person read them (the investigator's topic matcher proposed candidates).
+// Key facts for 39 apps: verbatim sentences from each provider's official OAuth docs. The first 15 were fetched on
+// 2026-12-05; the 24 marked `retrieved: "2026-12-11"` were fetched on that date from pages already in lib/source-checks.ts.
+// The 2026-12-05 set was kept after a person read them. The 2026-12-11 set was selected by an AI assistant (Claude) from
+// candidates a topic matcher proposed, each checked to appear word for word in the fetched page; the owner should spot-check
+// them before relying on them.
 // Only whitespace before punctuation was normalised.
-export type KeyFact = { topic: string; quote: string; url: string };
+export type KeyFact = { topic: string; quote: string; url: string; /** ISO date the page was fetched; defaults to KEY_FACTS_CHECKED. */ retrieved?: string };
 export const KEY_FACTS_CHECKED = "2026-12-05";
 export const keyFacts: Record<string, KeyFact[]> = {
  "hubspot": [
@@ -192,6 +195,229 @@ export const keyFacts: Record<string, KeyFact[]> = {
    "topic": "Redirect URL",
    "quote": "The redirect_uri must match the redirect_uri used in the original authorization request.",
    "url": "https://docs.gitlab.com/api/oauth2/"
+  }
+ ],
+
+ "monday": [
+  {
+   "topic": "Redirect URL",
+   "quote": "The redirect_uri in an authorization request must exactly match one of your registered URLs.",
+   "url": "https://developer.monday.com/apps/docs/oauth",
+   "retrieved": "2026-12-11"
+  },
+  {
+   "topic": "Scopes",
+   "quote": "Adding scopes later requires a new app version, and users must approve the new scopes.",
+   "url": "https://developer.monday.com/apps/docs/oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "linear": [
+  {
+   "topic": "Token lifetime",
+   "quote": "The access token is valid for 24 hours and will need to be refreshed when it expires.",
+   "url": "https://linear.app/developers/oauth-2-0-authentication",
+   "retrieved": "2026-12-11"
+  },
+  {
+   "topic": "Refresh tokens",
+   "quote": "A successful refresh returns a new access token and refresh token, with a new 30-day refresh-token lifetime.",
+   "url": "https://linear.app/developers/oauth-2-0-authentication",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "docusign": [
+  {
+   "topic": "Token lifetime",
+   "quote": "It provides an access token with a lifetime of eight hours by default.",
+   "url": "https://developers.docusign.com/platform/auth/authcode/",
+   "retrieved": "2026-12-11"
+  },
+  {
+   "topic": "PKCE",
+   "quote": "You can optionally include a Proof Key for Code Exchange (PKCE) challenge to add an additional layer of security.",
+   "url": "https://developers.docusign.com/platform/auth/authcode/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "salesloft": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "Upon receipt of a refresh token, all old refresh tokens are revoked.",
+   "url": "https://developers.salesloft.com/docs/platform/api-basics/oauth-authentication/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "bitbucket": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "A refresh token which is not used to generate an access token will expire after 3 months.",
+   "url": "https://developer.atlassian.com/cloud/bitbucket/oauth-2/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "klaviyo": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Access tokens are valid for 1 hour (this is subject to change).",
+   "url": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "retrieved": "2026-12-11"
+  },
+  {
+   "topic": "Review",
+   "quote": "Doing so will help you meet our requirement of 5 active installs if you plan to submit your app to Klaviyo's App Marketplace.",
+   "url": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "snowflake": [
+  {
+   "topic": "PKCE",
+   "quote": "PKCE can be used to lessen the possibility of an authorization code interception attack, and is suitable for clients that might not be able to fully keep the client secret secure.",
+   "url": "https://docs.snowflake.com/en/user-guide/oauth-custom",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "databricks": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Each access token is valid for one hour, after which a new token is automatically requested.",
+   "url": "https://docs.databricks.com/en/dev-tools/auth/oauth-u2m.html",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "bamboohr": [
+  {
+   "topic": "Redirect URL",
+   "quote": "Make sure the Redirect URI you use in your requests exactly matches the one you registered — even small differences (such as an extra slash or capitalization change) can cause authentication errors.",
+   "url": "https://documentation.bamboohr.com/docs/getting-started",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "smartsheet": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Note: Access tokens expire after 604799 seconds, which is approximately 7 days.",
+   "url": "https://developers.smartsheet.com/api/smartsheet/guides/advanced-topics/oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "todoist": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Access tokens issued to these applications expire one hour after they are issued, and clients must exchange the refresh token for a new access token to continue making requests.",
+   "url": "https://developer.todoist.com/guides/#authorization",
+   "retrieved": "2026-12-11"
+  },
+  {
+   "topic": "Refresh tokens",
+   "quote": "Always store the latest refresh token from each response.",
+   "url": "https://developer.todoist.com/guides/#authorization",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "miro": [
+  {
+   "topic": "Token lifetime",
+   "quote": "By default, an access token is valid for 60 minutes and includes a refresh token that remains valid for 60 days.",
+   "url": "https://developers.miro.com/docs/getting-started-with-oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "wrike": [
+  {
+   "topic": "Redirect URL",
+   "quote": "Redirect URI should comply with OAuth2 standard requirements and utilize HTTPS protocol.",
+   "url": "https://developers.wrike.com/oauth-20-authorization/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "basecamp": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Use them to request a new access token when it expires (2 week lifetime, currently).",
+   "url": "https://github.com/basecamp/api/blob/master/sections/authentication.md",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "typeform": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "NOTE: For security purposes, the refresh procedure will invalidate the old refresh token.",
+   "url": "https://www.typeform.com/developers/get-started/applications/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "outreach": [
+  {
+   "topic": "Token lifetime",
+   "quote": "We do not impose any arbitrary block to enforce fair usage but we expire the grant provided by users and revoke all tokens, so users need to re-authorize the app once in a while.",
+   "url": "https://developers.outreach.io/api/oauth/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "attio": [
+  {
+   "topic": "Admins",
+   "quote": "If your app is not installed yet, a workspace member who is not an admin can send an install request, which a workspace admin must approve.",
+   "url": "https://docs.attio.com/rest-api/guides/authentication",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "heroku": [
+  {
+   "topic": "Token lifetime",
+   "quote": "Personal direct-authorization tokens don’t expire, but team-owned direct authorizations expire after one year.",
+   "url": "https://devcenter.heroku.com/articles/oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "circleci": [
+  {
+   "topic": "Token lifetime",
+   "quote": "You receive an email 30 days, 15 days, seven days, and one day before the token expires.",
+   "url": "https://circleci.com/docs/managing-api-tokens/",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "front": [
+  {
+   "topic": "Token lifetime",
+   "quote": "The access token expires in 60 minutes, and the refresh token in 6 months.",
+   "url": "https://dev.frontapp.com/docs/oauth",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "reddit": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "If your app requires access after that time, it must request a refresh token by including duration=permanent with the authorization request (see above).",
+   "url": "https://github.com/reddit-archive/reddit/wiki/OAuth2",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "freshbooks": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "Refresh Tokens live forever, but are one-time-use, and only one Refresh Token can be alive at any time per user per application.",
+   "url": "https://www.freshbooks.com/api/authentication",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "netsuite": [
+  {
+   "topic": "Redirect URL",
+   "quote": "Important: The redirect URI must be configured as either the https:// scheme or a custom URL scheme (for example, myapp://callback).",
+   "url": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771733782.html",
+   "retrieved": "2026-12-11"
+  }
+ ],
+ "spotify": [
+  {
+   "topic": "Refresh tokens",
+   "quote": "Refreshing an access token does not extend the refresh token's lifetime.",
+   "url": "https://developer.spotify.com/documentation/web-api/concepts/authorization",
+   "retrieved": "2026-12-11"
   }
  ]
 };
