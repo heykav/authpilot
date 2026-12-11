@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // Picked by hand from AuthPilot's own data: no Composio-managed OAuth app AND a provider gate quoted from official docs.
 // The "what Composio could do" lines are proposals, not claims about Composio's plans.
 const PICKS: { slug: string; fix: string }[] = [
-  { slug: "spotify", fix: "A managed app would not help: it would hit the same 5-user cap unless Composio itself is approved for extended quota. Say this on the toolkit page so customers find out before they build." },
+  { slug: "spotify", fix: "A managed app would not help: it would hit the same Personal-tier user cap (owner plus five) unless Composio itself is approved for Business access. Say this on the toolkit page so customers find out before they build." },
   { slug: "docusign", fix: "Every customer’s own app has to go through DocuSign’s go-live review. A Composio-managed app that has already gone live would remove that step for all of them." },
   { slug: "amazon-seller", fix: "Only a related toolkit exists, and each developer needs role approval. List which roles each agent action needs, so customers request the right ones the first time." },
   { slug: "etsy", fix: "Not in the catalog. Commercial access is granted per app, so one Composio app approved once would spare every customer the request." },

@@ -77,7 +77,7 @@ test("Spotify carries its real blockers, each quoted from Spotify's docs", () =>
   assert.equal(g.difficulty, "Hard");
   assert.equal(g.composio.kind, "own-app");
   assert.match(g.wait, /approval/i);
-  for (const t of ["Five-user development mode", "Premium required", "Extended quota review (organizations only)"]) assert.ok(g.blockers.find((b) => b.title === t)?.source, t);
+  for (const t of ["Personal tier user cap", "Premium required", "Business access review"]) assert.ok(g.blockers.find((b) => b.title === t)?.source, t);
 });
 
 test("a one-letter match to a different product is not suggested (Loom is not Zoom)", () => {

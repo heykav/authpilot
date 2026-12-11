@@ -13,6 +13,7 @@ export const sourceChecks: Record<string, "verified" | "unverified"> = {
   "https://developers.figma.com/docs/rest-api/authentication/": "verified",
   "https://www.dropbox.com/developers/reference/oauth-guide": "verified",
   "https://developer.spotify.com/documentation/web-api/concepts/quota-modes": "verified",
+  "https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers": "verified",
   "https://developer.spotify.com/documentation/web-api/concepts/authorization": "verified",
   "https://developer.box.com/guides/authentication/oauth2/": "verified",
   "https://developers.docusign.com/platform/auth/authcode/": "verified",
