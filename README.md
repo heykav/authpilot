@@ -8,6 +8,15 @@
 </picture>
 </p>
 
+<p align="center">
+  <a href="https://authpilot.krishnaanubhav.com"><img src="https://img.shields.io/badge/Open%20the%20live%20demo-authpilot-00FF66?style=for-the-badge&labelColor=0d0e0c" alt="Open the live authpilot demo"></a>
+  &nbsp;&nbsp;
+  <a href="#run-and-deploy"><img src="https://img.shields.io/badge/Run%20locally-Run%20and%20deploy-161715?style=for-the-badge&labelColor=0d0e0c" alt="Run authpilot locally"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/heykav"><img src="https://img.shields.io/badge/More%20by-heykav-161715?style=for-the-badge&labelColor=0d0e0c" alt="More projects by heykav"></a>
+</p>
+
+
 **Live:** https://authpilot.krishnaanubhav.com · **Submission note:** [SUBMISSION.md](SUBMISSION.md)
 
 AuthPilot answers one question for a developer building an AI agent: **what will it take to let users connect this app?** Type an app name or website. You get how hard it is, your hands-on effort, any approval wait, the blockers, whether Composio already provides the OAuth app, and which steps an agent can do versus a person, all with first-party sources.
@@ -134,3 +143,16 @@ Krishna Anubhav · [LinkedIn](https://www.linkedin.com/in/krishnaanubhav/) · [G
 ## Keeping guides current
 
 `.github/workflows/docs-recheck.yml` runs every Monday (and on demand). It re-fetches every official page the guides cite (`scripts/recheck-docs.ts`), checks that each quoted sentence is still on its page, and compares page text with `docs/doc-snapshots.json`. Findings open or update one `docs-recheck` issue, and a PR refreshes the snapshots. It never edits guide text; a person reviews each finding.
+
+## More from heykav
+
+Other things I have built, in the same spirit: each README says what the code does not do.
+
+<p align="center">
+<a href="https://github.com/heykav/openresume-live"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/openresume-live.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/openresume-live-light.svg"><img src="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/openresume-live.svg" width="49%" alt="openresume-live"></picture></a>
+<a href="https://tend.krishnaanubhav.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/tend.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/tend-light.svg"><img src="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/tend.svg" width="49%" alt="Tend"></picture></a>
+<a href="https://github.com/heykav/photoface"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/photoface.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/photoface-light.svg"><img src="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/photoface.svg" width="49%" alt="photoface"></picture></a>
+<a href="https://github.com/heykav/pe-financial-calculator"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/pe-financial-calculator.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/pe-financial-calculator-light.svg"><img src="https://raw.githubusercontent.com/heykav/heykav/main/assets/cards/pe-financial-calculator.svg" width="49%" alt="Rivet"></picture></a>
+</p>
+
+<p align="center"><a href="https://github.com/heykav">github.com/heykav</a> · <a href="https://krishnaanubhav.com">krishnaanubhav.com</a> · <a href="https://krishnaanubhav.com/newsletter/">Newsletter</a></p>
