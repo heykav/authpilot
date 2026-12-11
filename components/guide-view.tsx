@@ -174,6 +174,8 @@ export default function GuideView({ guide, related = [] }: { guide: Guide; relat
           </div>
         </section>
 
+        <p className="muted"><Link href={`/compare?apps=${guide.slug}`}>Compare {guide.name} with other apps</Link></p>
+
         <section id="sources" aria-labelledby="g-src" className="reveal">
           <details className="sources-box">
           <summary><h2 id="g-src">Sources and how sure we are · {guide.evidence.length}</h2></summary>
