@@ -1,0 +1,458 @@
+{
+ "https://api.slack.com/changelog/2021-02-24-how-we-broke-your-slack-app": {
+  "hash": "84fa2deaf1b05bd2",
+  "checked": "2026-12-11"
+ },
+ "https://auth0.com/docs/secure/tokens/access-tokens/management-api-access-tokens": {
+  "hash": "3cb97fe46e289d33",
+  "checked": "2026-12-11"
+ },
+ "https://circleci.com/docs/managing-api-tokens/": {
+  "hash": "7190d5c498a8ded6",
+  "checked": "2026-12-11"
+ },
+ "https://core.telegram.org/bots/api": {
+  "hash": "eb4fb204a4c4de04",
+  "checked": "2026-12-11"
+ },
+ "https://dev.frontapp.com/docs/oauth": {
+  "hash": "30ca5ffcc478b2af",
+  "checked": "2026-12-11"
+ },
+ "https://dev.wix.com/docs/build-apps/develop-your-app/access/authentication/about-oauth": {
+  "hash": "1b7165696efd4e55",
+  "checked": "2026-12-11"
+ },
+ "https://dev.wix.com/docs/build-apps/launch-your-app/app-distribution/about-app-distribution": {
+  "hash": "6eb7800e3c187b02",
+  "checked": "2026-12-11"
+ },
+ "https://devcenter.heroku.com/articles/oauth": {
+  "hash": "672775f6561983da",
+  "checked": "2026-12-11"
+ },
+ "https://developer-docs.amazon.com/sp-api/docs/authorizing-selling-partner-api-applications": {
+  "hash": "5d2f4dc240b65779",
+  "checked": "2026-12-11"
+ },
+ "https://developer-docs.amazon.com/sp-api/docs/roles-in-the-selling-partner-api": {
+  "hash": "1372e52ea66d4100",
+  "checked": "2026-12-11"
+ },
+ "https://developer.aircall.io/api-references/#authentication": {
+  "hash": "f738a8f7fbfbdd66",
+  "checked": "2026-12-11"
+ },
+ "https://developer.atlassian.com/cloud/bitbucket/oauth-2/": {
+  "hash": "e46cb32cb5f6470a",
+  "checked": "2026-12-11"
+ },
+ "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/": {
+  "hash": "60de46533af205e9",
+  "checked": "2026-12-11"
+ },
+ "https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/": {
+  "hash": "73becf377467a359",
+  "checked": "2026-12-11"
+ },
+ "https://developer.bigcommerce.com/docs/start/authentication": {
+  "hash": "c61cd537df6c939e",
+  "checked": "2026-12-11"
+ },
+ "https://developer.box.com/guides/authentication/oauth2/": {
+  "hash": "4dcb4560893eb42f",
+  "checked": "2026-12-11"
+ },
+ "https://developer.box.com/guides/authorization/": {
+  "hash": "97b8263b5e6deadf",
+  "checked": "2026-12-11"
+ },
+ "https://developer.brex.com/docs/authentication/": {
+  "hash": "b8ccf52356fa1ae3",
+  "checked": "2026-12-11"
+ },
+ "https://developer.clickup.com/docs/authentication": {
+  "hash": "c718d8fe4070e3b6",
+  "checked": "2026-12-11"
+ },
+ "https://developer.copper.com/introduction/authentication.html": {
+  "hash": "09a9a41145a76f29",
+  "checked": "2026-12-11"
+ },
+ "https://developer.deel.com/docs/oauth2-apps": {
+  "hash": "a3f9f9b60c6244d9",
+  "checked": "2026-12-11"
+ },
+ "https://developer.deel.com/docs/sandbox": {
+  "hash": "b651d3cd162bcc0d",
+  "checked": "2026-12-11"
+ },
+ "https://developer.ebay.com/marketplace-account-deletion": {
+  "hash": "86d83a62d59ea856",
+  "checked": "2026-12-11"
+ },
+ "https://developer.helpscout.com/mailbox-api/overview/authentication/": {
+  "hash": "5f367114c811361e",
+  "checked": "2026-12-11"
+ },
+ "https://developer.monday.com/apps/docs/oauth": {
+  "hash": "566dcd7060b29a07",
+  "checked": "2026-12-11"
+ },
+ "https://developer.okta.com/docs/guides/implement-grant-type/authcode/main/": {
+  "hash": "e49ca218998cf25c",
+  "checked": "2026-12-11"
+ },
+ "https://developer.pagerduty.com/docs/oauth-functionality": {
+  "hash": "e1add7f4f2c43f15",
+  "checked": "2026-12-11"
+ },
+ "https://developer.paypal.com/api/rest/authentication/": {
+  "hash": "a853aba47f7a0d91",
+  "checked": "2026-12-11"
+ },
+ "https://developer.paypal.com/api/rest/production/": {
+  "hash": "3e848db63fa964ab",
+  "checked": "2026-12-11"
+ },
+ "https://developer.personio.de/docs/getting-started-with-the-personio-api": {
+  "hash": "a243245e41015050",
+  "checked": "2026-12-11"
+ },
+ "https://developer.rippling.com/": {
+  "hash": "48c4444542de6438",
+  "checked": "2026-12-11"
+ },
+ "https://developer.spotify.com/documentation/web-api/concepts/authorization": {
+  "hash": "4efe6043862f79dc",
+  "checked": "2026-12-11"
+ },
+ "https://developer.spotify.com/documentation/web-api/concepts/quota-modes": {
+  "hash": "f5f9e71d3e8ed3fe",
+  "checked": "2026-12-11"
+ },
+ "https://developer.squareup.com/docs/oauth-api/overview": {
+  "hash": "ca5f82e72c4f7040",
+  "checked": "2026-12-11"
+ },
+ "https://developer.todoist.com/guides/#authorization": {
+  "hash": "75604820c16e9454",
+  "checked": "2026-12-11"
+ },
+ "https://developer.webex.com/docs/integrations": {
+  "hash": "982a017fd2e51e47",
+  "checked": "2026-12-11"
+ },
+ "https://developer.zendesk.com/api-reference/introduction/security-and-auth/": {
+  "hash": "1fa9ff290942ce22",
+  "checked": "2026-12-11"
+ },
+ "https://developers.asana.com/docs/oauth": {
+  "hash": "3ede2d558e9539b2",
+  "checked": "2026-12-11"
+ },
+ "https://developers.cloudflare.com/fundamentals/api/get-started/create-token/": {
+  "hash": "30a247136f0e9adf",
+  "checked": "2026-12-11"
+ },
+ "https://developers.docusign.com/platform/auth/authcode/": {
+  "hash": "dbd211c96be70736",
+  "checked": "2026-12-11"
+ },
+ "https://developers.docusign.com/platform/go-live/": {
+  "hash": "3ab0a5804f255bce",
+  "checked": "2026-12-11"
+ },
+ "https://developers.etsy.com/documentation/": {
+  "hash": "d1c74cd76615606b",
+  "checked": "2026-12-11"
+ },
+ "https://developers.etsy.com/documentation/essentials/authentication": {
+  "hash": "5f3e1f79ad9c026b",
+  "checked": "2026-12-11"
+ },
+ "https://developers.facebook.com/docs/development/release/business-verification": {
+  "hash": "61c8bce90d264827",
+  "checked": "2026-12-11"
+ },
+ "https://developers.facebook.com/docs/facebook-login/": {
+  "hash": "ddfea158be5a5b51",
+  "checked": "2026-12-11"
+ },
+ "https://developers.facebook.com/docs/whatsapp/business-management-api/message-templates": {
+  "hash": "02a2f578e08a5ddf",
+  "checked": "2026-12-11"
+ },
+ "https://developers.facebook.com/docs/whatsapp/cloud-api/get-started": {
+  "hash": "592a2bcff8b7099c",
+  "checked": "2026-12-11"
+ },
+ "https://developers.figma.com/docs/rest-api/authentication/": {
+  "hash": "a7744549372cdbcf",
+  "checked": "2026-12-11"
+ },
+ "https://developers.freshdesk.com/api/#authentication": {
+  "hash": "c5305e3fb3494d90",
+  "checked": "2026-12-11"
+ },
+ "https://developers.gorgias.com/docs/authentication": {
+  "hash": "781afb7cdc3b0cb0",
+  "checked": "2026-12-11"
+ },
+ "https://developers.greenhouse.io/harvest.html#authentication": {
+  "hash": "7a3fe7afd528cf98",
+  "checked": "2026-12-11"
+ },
+ "https://developers.hubspot.com/docs/api/oauth-quickstart-guide": {
+  "hash": "20daac9c7f872132",
+  "checked": "2026-12-11"
+ },
+ "https://developers.hubspot.com/docs/api/working-with-oauth": {
+  "hash": "e3b2831b9f079e33",
+  "checked": "2026-12-11"
+ },
+ "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth": {
+  "hash": "8aea5773c2d00a9c",
+  "checked": "2026-12-11"
+ },
+ "https://developers.klaviyo.com/en/docs/set_up_oauth": {
+  "hash": "0e5427cf09dbbd6d",
+  "checked": "2026-12-11"
+ },
+ "https://developers.miro.com/docs/getting-started-with-oauth": {
+  "hash": "9659b8117e3fd027",
+  "checked": "2026-12-11"
+ },
+ "https://developers.outreach.io/api/oauth/": {
+  "hash": "cf859d56fa51eaa1",
+  "checked": "2026-12-11"
+ },
+ "https://developers.pinterest.com/docs/getting-started/authentication-and-scopes/": {
+  "hash": "483b5c12ed1f9dea",
+  "checked": "2026-12-11"
+ },
+ "https://developers.pinterest.com/docs/getting-started/set-up-app/": {
+  "hash": "2735c7f23bbbb222",
+  "checked": "2026-12-11"
+ },
+ "https://developers.ringcentral.com/guide/authentication": {
+  "hash": "ddb5160b54178536",
+  "checked": "2026-12-11"
+ },
+ "https://developers.salesloft.com/docs/platform/api-basics/oauth-authentication/": {
+  "hash": "db468ca0742cc987",
+  "checked": "2026-12-11"
+ },
+ "https://developers.smartsheet.com/api/smartsheet/guides/advanced-topics/oauth": {
+  "hash": "8263d7cd5ffd5a1b",
+  "checked": "2026-12-11"
+ },
+ "https://developers.wrike.com/oauth-20-authorization/": {
+  "hash": "557f2270ab328b3d",
+  "checked": "2026-12-11"
+ },
+ "https://developers.zoom.us/docs/distribute/": {
+  "hash": "dbac1457b4ed7c52",
+  "checked": "2026-12-11"
+ },
+ "https://developers.zoom.us/docs/integrations/oauth/": {
+  "hash": "34a22200c8e33681",
+  "checked": "2026-12-11"
+ },
+ "https://discord.com/developers/docs/topics/oauth2": {
+  "hash": "13f342236c737bd0",
+  "checked": "2026-12-11"
+ },
+ "https://docs.apollo.io/docs/create-api-key": {
+  "hash": "62e90f038ca779c0",
+  "checked": "2026-12-11"
+ },
+ "https://docs.attio.com/rest-api/guides/authentication": {
+  "hash": "b533b8cb52eca139",
+  "checked": "2026-12-11"
+ },
+ "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html": {
+  "hash": "6eb0c913beb5c929",
+  "checked": "2026-12-11"
+ },
+ "https://docs.databricks.com/en/dev-tools/auth/oauth-u2m.html": {
+  "hash": "1b12a1fa1b8e6750",
+  "checked": "2026-12-11"
+ },
+ "https://docs.datadoghq.com/developers/authorization/oauth2_in_datadog/": {
+  "hash": "bd74604c32aba573",
+  "checked": "2026-12-11"
+ },
+ "https://docs.digitalocean.com/reference/api/oauth/": {
+  "hash": "3f7ce9799815f3af",
+  "checked": "2026-12-11"
+ },
+ "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide": {
+  "hash": "f52ebfbc422e8587",
+  "checked": "2026-12-11"
+ },
+ "https://docs.gitlab.com/api/oauth2/": {
+  "hash": "72dabc40fb81b353",
+  "checked": "2026-12-11"
+ },
+ "https://docs.gusto.com/app-integrations/docs/authentication": {
+  "hash": "536dd35109ca6055",
+  "checked": "2026-12-11"
+ },
+ "https://docs.netlify.com/api/get-started/#authentication": {
+  "hash": "ae55d183cbedab20",
+  "checked": "2026-12-11"
+ },
+ "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771281570.html": {
+  "hash": "a85773f9a04c20da",
+  "checked": "2026-12-11"
+ },
+ "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771733782.html": {
+  "hash": "559ecceff086d4ac",
+  "checked": "2026-12-11"
+ },
+ "https://docs.sentry.io/api/auth/": {
+  "hash": "f87d7e5324f95ae1",
+  "checked": "2026-12-11"
+ },
+ "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/": {
+  "hash": "a0c3fa923493b1b4",
+  "checked": "2026-12-11"
+ },
+ "https://docs.snowflake.com/en/user-guide/oauth-custom": {
+  "hash": "a6782ba7382da554",
+  "checked": "2026-12-11"
+ },
+ "https://docs.stripe.com/connect/oauth-reference": {
+  "hash": "82362bb9c7086c38",
+  "checked": "2026-12-11"
+ },
+ "https://docs.x.com/resources/fundamentals/authentication/oauth-2-0/authorization-code": {
+  "hash": "051d3a10da402433",
+  "checked": "2026-12-11"
+ },
+ "https://documentation.bamboohr.com/docs/getting-started": {
+  "hash": "8868c413eaaa2098",
+  "checked": "2026-12-11"
+ },
+ "https://github.com/basecamp/api/blob/master/sections/authentication.md": {
+  "hash": "9a870b783395c6ee",
+  "checked": "2026-12-11"
+ },
+ "https://github.com/reddit-archive/reddit/wiki/OAuth2": {
+  "hash": "6c73b8d5553b5578",
+  "checked": "2026-12-11"
+ },
+ "https://help.gong.io/docs/create-an-app-for-gong": {
+  "hash": "36c4dd8fe352d3c5",
+  "checked": "2026-12-11"
+ },
+ "https://hire.lever.co/developer/documentation": {
+  "hash": "3e92ce683249859d",
+  "checked": "2026-12-11"
+ },
+ "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication": {
+  "hash": "8763b51e4a7261dd",
+  "checked": "2026-12-11"
+ },
+ "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow": {
+  "hash": "a347e7eb3d36fef6",
+  "checked": "2026-12-11"
+ },
+ "https://linear.app/developers/oauth-2-0-authentication": {
+  "hash": "9e2e30b33501815b",
+  "checked": "2026-12-11"
+ },
+ "https://mailchimp.com/developer/marketing/guides/access-user-data-oauth-2/": {
+  "hash": "76b324b132a26530",
+  "checked": "2026-12-11"
+ },
+ "https://pipedrive.readme.io/docs/marketplace-app-approval-process": {
+  "hash": "b0495f52f7df07c2",
+  "checked": "2026-12-11"
+ },
+ "https://pipedrive.readme.io/docs/marketplace-oauth-authorization": {
+  "hash": "d4aa365880a475f9",
+  "checked": "2026-12-11"
+ },
+ "https://plaid.com/docs/link/oauth/": {
+  "hash": "052a2cdfdf81c510",
+  "checked": "2026-12-11"
+ },
+ "https://plaid.com/docs/quickstart/": {
+  "hash": "95572fe1c26b3507",
+  "checked": "2026-12-11"
+ },
+ "https://redditinc.com/policies/data-api-terms": {
+  "hash": "c0d6c107332232ff",
+  "checked": "2026-12-11"
+ },
+ "https://shopify.dev/docs/apps/build/authentication-authorization": {
+  "hash": "521bd3a319e0493d",
+  "checked": "2026-12-11"
+ },
+ "https://shopify.dev/docs/apps/launch/distribution": {
+  "hash": "6930c549c9e0a2ff",
+  "checked": "2026-12-11"
+ },
+ "https://supabase.com/docs/guides/integrations/build-a-supabase-integration": {
+  "hash": "0505944fae04bc6f",
+  "checked": "2026-12-11"
+ },
+ "https://vercel.com/docs/sign-in-with-vercel": {
+  "hash": "5c1a1e6f3c6d2a9e",
+  "checked": "2026-12-11"
+ },
+ "https://woocommerce.github.io/woocommerce-rest-api-docs/#authentication": {
+  "hash": "bc2e655824f426b5",
+  "checked": "2026-12-11"
+ },
+ "https://www.canva.dev/docs/apps/submitting-apps/": {
+  "hash": "837d58f6fb24fa56",
+  "checked": "2026-12-11"
+ },
+ "https://www.canva.dev/docs/connect/authentication/": {
+  "hash": "4704f5c67c3f2a68",
+  "checked": "2026-12-11"
+ },
+ "https://www.dropbox.com/developers/reference/developer-guide": {
+  "hash": "f52ebfbc422e8587",
+  "checked": "2026-12-11"
+ },
+ "https://www.dropbox.com/developers/reference/oauth-guide": {
+  "hash": "c2d7d3baf2f6f8a5",
+  "checked": "2026-12-11"
+ },
+ "https://www.freshbooks.com/api/authentication": {
+  "hash": "8e5e0d07dc7136fd",
+  "checked": "2026-12-11"
+ },
+ "https://www.mongodb.com/docs/atlas/configure-api-access/": {
+  "hash": "67a5ab60b4c002f1",
+  "checked": "2026-12-11"
+ },
+ "https://www.twilio.com/docs/iam/api-keys": {
+  "hash": "9502f0c6bcb3223c",
+  "checked": "2026-12-11"
+ },
+ "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc": {
+  "hash": "20103c4041f66f3b",
+  "checked": "2026-12-11"
+ },
+ "https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys": {
+  "hash": "fd96286d68d5a2d5",
+  "checked": "2026-12-11"
+ },
+ "https://www.typeform.com/developers/get-started/applications/": {
+  "hash": "301e0b31c0a61cf8",
+  "checked": "2026-12-11"
+ },
+ "https://www.zoho.com/crm/developer/docs/api/v6/oauth-overview.html": {
+  "hash": "33e8cb97539b5c19",
+  "checked": "2026-12-11"
+ },
+ "https://www.zoho.com/crm/developer/docs/api/v8/multi-dc.html": {
+  "hash": "ddf08d95711a16a4",
+  "checked": "2026-12-11"
+ }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "com.krishnaanubhav.authpilot/authpilot",
+  "description": "OAuth setup guides for AI-agent developers, with every blocker quoted or flagged.",
+  "version": "1.0.0",
+  "repository": { "url": "https://github.com/heykav/authpilot", "source": "github" },
+  "websiteUrl": "https://authpilot.krishnaanubhav.com",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://authpilot.krishnaanubhav.com/mcp" }
+  ]
+}

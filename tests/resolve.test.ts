@@ -55,7 +55,7 @@ test("every guide has a self-hosted official icon", () => {
 
 test("key facts are full sentences from https pages of the provider", async () => {
   const { keyFacts } = await import("../lib/key-facts.ts");
-  assert.equal(Object.keys(keyFacts).length, 15);
+  assert.equal(Object.keys(keyFacts).length, 39);
   for (const [slug, facts] of Object.entries(keyFacts)) {
     const g = guides.find((x) => x.slug === slug)!;
     assert.ok(g?.facts?.length, slug);

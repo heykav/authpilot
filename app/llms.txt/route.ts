@@ -13,6 +13,7 @@ export function GET() {
     `- Live check of any app: POST ${SITE}/api/research with JSON {"target": "<app name or website>"}. Apps in this library return their guide ({"kind": "guide"}) instead of a live check. Ambiguous names return {"kind": "choose", "options": [...]}; likely typos return {"kind": "suggest", "options": [...]} — send {"target": "...", "live": true} to check the name live anyway. Live checks need a Google sign-in (free, no daily cap).`,
     `- Evidence, method and known misses: ${SITE}/evidence`,
     `- Machine-readable index: ${SITE}/api/guides`,
+    `- OpenAPI description: ${SITE}/openapi.json`,
     "",
   ];
   for (const c of categories) {

@@ -1,0 +1,68 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AuthPilot API",
+    "version": "1.0.0",
+    "summary": "OAuth setup guides for AI-agent developers.",
+    "description": "Read-only guides that say what it takes to get a provider OAuth app ready: difficulty, hands-on effort, approval wait, blockers (quoted from official docs or marked as unconfirmed), and whether Composio already provides the OAuth app. Library guides need no account. Live checks of apps outside the library need a free Google sign-in (browser session cookie).",
+    "contact": { "url": "https://github.com/heykav/authpilot" }
+  },
+  "servers": [{ "url": "https://authpilot.krishnaanubhav.com" }],
+  "paths": {
+    "/api/guides": {
+      "get": {
+        "operationId": "listGuides",
+        "summary": "Index of every guide",
+        "responses": { "200": { "description": "Guide index", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/GuideIndex" } } } } }
+      }
+    },
+    "/api/guides/{slug}": {
+      "get": {
+        "operationId": "getGuide",
+        "summary": "One guide as JSON",
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" }, "example": "dropbox" }],
+        "responses": {
+          "200": { "description": "Full guide: steps, blockers with sources, key facts, evidence", "content": { "application/json": { "schema": { "type": "object" } } } },
+          "404": { "description": "No guide with that slug" }
+        }
+      }
+    },
+    "/api/guides/{slug}/markdown": {
+      "get": {
+        "operationId": "getGuideMarkdown",
+        "summary": "One guide as Markdown, for pasting into an agent's context",
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" }, "example": "dropbox" }],
+        "responses": { "200": { "description": "Markdown guide", "content": { "text/markdown": { "schema": { "type": "string" } } } } }
+      }
+    },
+    "/api/research": {
+      "post": {
+        "operationId": "research",
+        "summary": "Resolve an app name or website to a guide, or run a live check",
+        "description": "Apps in the library return their guide ({kind: guide}) without sign-in. Ambiguous names return {kind: choose}; likely typos return {kind: suggest}. A live check ({kind: live}) needs a Google sign-in session; without one the response is 401 with signIn: true. About 10 requests a minute per IP.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["target"], "properties": { "target": { "type": "string", "description": "App name or website" }, "live": { "type": "boolean", "description": "Check the name exactly as typed instead of accepting a typo suggestion" } } } } } },
+        "responses": {
+          "200": { "description": "kind is guide, choose, suggest or live" },
+          "400": { "description": "Missing or invalid target" },
+          "401": { "description": "Sign-in needed for a live check" },
+          "429": { "description": "Too many checks in a short time" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GuideIndex": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "composioCatalogChecked": { "type": "string" },
+          "guides": { "type": "array", "items": { "type": "object", "properties": {
+            "slug": { "type": "string" }, "name": { "type": "string" }, "category": { "type": "string" }, "authType": { "type": "string" },
+            "difficulty": { "type": "string" }, "effort": { "type": "string" }, "wait": { "type": "string" }, "fieldTested": { "type": "boolean" },
+            "composio": { "type": "string" }, "url": { "type": "string" }, "json": { "type": "string" }, "markdown": { "type": "string" } } } }
+        }
+      }
+    }
+  }
+}
