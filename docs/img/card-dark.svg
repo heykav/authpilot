@@ -1,0 +1,42 @@
+<svg width="640" height="250" viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+<title id="t">authpilot</title>
+<desc id="d">What will it take to let users connect an app to your AI agent? Reviewed OAuth guides plus live checks of first-party docs, each with labelled sources. Decorative graphic, no data.</desc>
+<defs>
+<pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1a1b1a" stroke-width="1"/></pattern>
+<clipPath id="c"><rect width="640" height="250" rx="14"/></clipPath>
+<radialGradient id="o" cx="0.78" cy="0.55" r="0.5"><stop offset="0%" stop-color="#00FF66" stop-opacity="0.10"/><stop offset="100%" stop-color="#00FF66" stop-opacity="0"/></radialGradient>
+</defs>
+<style>
+.rise{transform-box:fill-box;transform-origin:50% 100%;animation:rise 8s cubic-bezier(.2,.8,.2,1) infinite}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:rise 8s cubic-bezier(.2,.8,.2,1) infinite}
+.pop{transform-box:fill-box;transform-origin:50% 50%;animation:pop 8s cubic-bezier(.2,.9,.3,1.4) infinite}
+.draw{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 8s ease-out infinite}
+.blink{animation:blink 2.4s ease-in-out infinite}
+.drift{animation:drift 5s ease-in-out infinite alternate}
+.packet{animation:packet 3.2s linear infinite}
+.sweep{animation:sweep 6s linear infinite}
+@keyframes rise{0%,86%{transform:scaleY(1)}87%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+@keyframes pop{0%,86%{transform:scale(1)}87%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes draw{0%,86%{stroke-dashoffset:0}87%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(22px)}}
+@keyframes packet{0%{transform:translateX(0);opacity:1}92%{opacity:1}100%{transform:translateX(212px);opacity:0}}
+@keyframes sweep{from{transform:translateX(-40px)}to{transform:translateX(680px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<g clip-path="url(#c)">
+<rect width="640" height="250" fill="#090A09"/>
+<rect y="30" width="640" height="220" fill="url(#g)"/>
+<rect x="340" y="30" width="300" height="220" fill="url(#o)"/>
+<rect width="640" height="30" fill="#111211"/>
+<circle cx="20" cy="15" r="5" fill="#FF5F57"/><circle cx="38" cy="15" r="5" fill="#FEBC2E"/><circle cx="56" cy="15" r="5" fill="#28C840"/>
+<text x="320" y="19" text-anchor="middle" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="12" fill="#9a9c96">research.ts</text>
+<rect y="30" width="640" height="1" fill="#2a2c29"/>
+<text x="28" y="66" font-family='Georgia,"Times New Roman",serif' font-size="26" font-weight="700" fill="#F4F5F2">authpilot</text>
+<text x="28" y="98" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="13" fill="#c7c9c4">What will it take to let users connect</text><text x="28" y="118" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="13" fill="#c7c9c4">an app to your AI agent? Reviewed OAuth</text><text x="28" y="138" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="13" fill="#c7c9c4">guides plus live checks of first-party</text><text x="28" y="158" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="13" fill="#c7c9c4">docs, each with labelled sources.</text>
+<rect x="28" y="210" width="88" height="22" rx="11" fill="#161715"/><text x="72" y="225" text-anchor="middle" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">TypeScript</text><rect x="124" y="210" width="66" height="22" rx="11" fill="#161715"/><text x="157" y="225" text-anchor="middle" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">Next.js</text>
+<rect class="pop" style="animation-delay:0.00s" x="400" y="74" width="14" height="14" rx="3" fill="#00FF66" fill-opacity="0.9"/><text x="424" y="85" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">register app</text><rect class="pop" style="animation-delay:0.15s" x="400" y="98" width="14" height="14" rx="3" fill="#00FF66" fill-opacity="0.9"/><text x="424" y="109" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">set redirect URI</text><rect class="pop" style="animation-delay:0.30s" x="400" y="122" width="14" height="14" rx="3" fill="#B6FF2E" fill-opacity="0.9"/><text x="424" y="133" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">request scopes</text><rect class="pop" style="animation-delay:0.45s" x="400" y="146" width="14" height="14" rx="3" fill="#3d3f3b" fill-opacity="0.5"/><text x="424" y="157" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">app review</text><rect class="pop" style="animation-delay:0.60s" x="400" y="170" width="14" height="14" rx="3" fill="#3d3f3b" fill-opacity="0.5"/><text x="424" y="181" font-family='ui-monospace,"SFMono-Regular","DM Mono",Menlo,Consolas,monospace' font-size="11" fill="#9a9c96">go live</text>
+<rect class="sweep" x="0" y="31" width="40" height="219" fill="#00FF66" fill-opacity="0.035"/>
+<rect x="0.5" y="0.5" width="639" height="249" rx="14" fill="none" stroke="#2a2c29"/>
+</g>
+</svg>

@@ -1,5 +1,13 @@
 # AuthPilot
 
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/card-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/img/card-light.svg">
+  <img src="docs/img/card-dark.svg" width="640" alt="authpilot card in a terminal window">
+</picture>
+</p>
+
 **Live:** https://authpilot.krishnaanubhav.com · **Submission note:** [SUBMISSION.md](SUBMISSION.md)
 
 AuthPilot answers one question for a developer building an AI agent: **what will it take to let users connect this app?** Type an app name or website. You get how hard it is, your hands-on effort, any approval wait, the blockers, whether Composio already provides the OAuth app, and which steps an agent can do versus a person, all with first-party sources.
