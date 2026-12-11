@@ -1,3 +1,21 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/hud/banner.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/hud/banner-light.svg">
+  <img src=".github/hud/banner.svg" width="100%" alt="authpilot header, part of github.com/heykav">
+</picture>
+
+<p>
+<a href="https://authpilot.krishnaanubhav.com"><img src="https://img.shields.io/badge/live-demo-00e5ff?style=for-the-badge&labelColor=05060d" alt="live: demo" /></a>
+<a href="https://github.com/heykav/authpilot"><img src="https://img.shields.io/badge/built%20with-TypeScript-ff2bd6?style=for-the-badge&labelColor=05060d&logo=typescript" alt="built with: TypeScript" /></a>
+<a href="https://github.com/heykav"><img src="https://img.shields.io/badge/more-heykav-e8f1ff?style=for-the-badge&labelColor=05060d" alt="more: heykav" /></a>
+</p>
+
+<sub><a href="#how-it-works">How it works</a> · <a href="#for-agents">For agents</a> · <a href="#limits-and-sign-in">Limits and sign-in</a> · <a href="#ai-use-never-trusted-blindly">AI use (never trusted blindly)</a> · <a href="#data-provenance">Data provenance</a> · <a href="#run-and-deploy">Run and deploy</a> · <a href="#architecture">Architecture</a></sub>
+
+</div>
+
 # AuthPilot
 
 **Live:** https://authpilot.krishnaanubhav.com · **Submission note:** [SUBMISSION.md](SUBMISSION.md)
